@@ -349,17 +349,29 @@ static func quick(f: Dictionary):
 		var xi = _xi(c)
 		for p in xi:
 			p.ss.ap += 1
-			p.ss.rs += 6.5 + (0.4 if res == "W" else (-0.3 if res == "L" else 0.0)) + G.rng.randf_range(-0.4, 0.4)
+			var qr = 6.4 + (0.35 if res == "W" else (-0.25 if res == "L" else 0.05)) + (p.ovr - (h.rep + a.rep) * 0.5) * 0.025 + G.rng.randfn(0.0, 0.35)
+			p.ss.rs += qr
+			p.ss["la"] = int(p.ss.get("la", 0)) + 1
+			p.ss["lr"] = float(p.ss.get("lr", 0.0)) + qr
 		for g in gf:
 			var sc = _pick(xi)
 			if sc != null:
 				sc.ss.g += 1
+				sc.ss.rs += 0.9
+				sc.ss["lr"] = float(sc.ss.get("lr", 0.0)) + 0.9
 				sc.cg += 1
 				var asst = _pick(xi)
 				if asst != null and asst != sc and G.rng.randf() < 0.7:
 					asst.ss.a += 1
+					asst.ss.rs += 0.5
+					asst.ss["lr"] = float(asst.ss.get("lr", 0.0)) + 0.5
 		if ga == 0 and xi.size() > 0 and xi[0].pos == "GK":
 			xi[0].ss.cs += 1
+		if ga == 0:
+			for p in xi:
+				if G.LINE.get(p.pos, 2) <= 1:
+					p.ss.rs += 0.4
+					p.ss["lr"] = float(p.ss.get("lr", 0.0)) + 0.4
 
 
 static func _xi(c: Dictionary) -> Array:

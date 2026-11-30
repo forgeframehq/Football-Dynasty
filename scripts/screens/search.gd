@@ -6,9 +6,9 @@ extends "res://scripts/screens/screen.gd"
 const PER = 9
 const GROUPS = ["GK", "DEF", "MID", "ATT"]
 const VIEWS = ["General", "Contract", "Attributes", "Skills"]
-const LISTS = [["", "All"], ["bargains", "Bargains"], ["free", "Free"], ["listed", "Listed"], ["expiring", "Expiring"], ["top50", "Top 50"], ["wonderkids", "Kids"]]
+const LISTS = [["", "All"], ["bargains", "Bargains"], ["free", "Free"], ["listed", "Listed"], ["expiring", "Expiring"], ["top50", "Top 50"], ["wonderkids", "Kids"], ["risers", "Risers"]]
 const LIST_TITLE = {"": "Player Search", "bargains": "Bargains", "free": "Free Agents", "listed": "Transfer Listed", "expiring": "Expiring Contracts",
-	"top50": "Top 50 Players", "wonderkids": "Wonderkids", "similar": "Similar Players", "role": "Role Finder", "pos": "Best Available"}
+	"top50": "Top 50 Players", "wonderkids": "Wonderkids", "risers": "Risers", "similar": "Similar Players", "role": "Role Finder", "pos": "Best Available"}
 const ALL_POS = ["GK", "RB", "CB", "LB", "CDM", "CM", "CAM", "RM", "LM", "RW", "LW", "ST"]
 const STN = ["Pace", "Shooting", "Passing", "Dribbling", "Defending", "Physical"]
 
@@ -148,6 +148,13 @@ func _rank(p: Dictionary, c: Dictionary, best: Dictionary) -> Array:
 			if p.club >= 0:
 				return [false, 0.0, ""]
 			return [true, float(p.ovr), "No fee · wants about %s a week" % G.money(G.wage_for(p.ovr, ag))]
+		"risers":
+			var sg = G.LV.season_gain(p)
+			var tt = G.LV.trend(p)
+			if p.club < 0 or (sg < 1 and tt < 0.3):
+				return [false, 0.0, ""]
+			var lw = str(p.lv.w) if p.has("lv") else ""
+			return [true, sg * 10.0 + tt * 6.0 + float(p.ovr) * 0.05, "%s %+d this season · %s%s" % [G.LV.arrow(p), sg, G.LV.status(p), (" · " + lw) if lw != "" else ""]]
 		"listed":
 			if p.club < 0 or not p.listed:
 				return [false, 0.0, ""]
@@ -268,7 +275,7 @@ func _collect_now():
 		keyed.append([_keyval(p, sc0), p, sc0])
 	_age = -1
 	_val = -1
-	var cap = 50 if F.list in ["top50", "wonderkids"] else (90 if F.list != "" else 100000)
+	var cap = 50 if F.list in ["top50", "wonderkids", "risers"] else (90 if F.list != "" else 100000)
 	if F.list != "" and key != "score":
 		# a list keeps its own best, then re-sorts them by the chosen column
 		keyed.sort_custom(func(a, b): return a[2] > b[2])

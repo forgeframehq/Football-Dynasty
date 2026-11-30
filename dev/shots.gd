@@ -180,14 +180,14 @@ func run(m):
 		main.stack[-1].refresh()
 		await snap("similar")
 	if want.call("manage"):
-		main.root("player", {"pid": G.uc().xi[9], "page": 5})
+		main.root("player", {"pid": G.uc().xi[9], "page": 6})
 		await snap("manage_own")
 		var other = -1
 		for q in G.s.players.values():
 			if q.club >= 0 and q.club != G.uc().id and q.ovr > 84:
 				other = q.id
 				break
-		main.root("player", {"pid": other, "page": 5})
+		main.root("player", {"pid": other, "page": 6})
 		await snap("manage_other")
 	if want.call("plans"):
 		var pc = G.uc()
@@ -287,7 +287,7 @@ func run(m):
 				lp = q
 				break
 		if lp != null:
-			main.root("player", {"pid": lp.id, "page": 5})
+			main.root("player", {"pid": lp.id, "page": 6})
 			await snap("player_manage")
 			main.stack[-1]._loan_in(lp)
 			await snap("loan_sheet", 0.7)
@@ -453,6 +453,22 @@ func run(m):
 		await snap("list_similar")
 		main.root("lists", {"kind": "role", "rid": c.roles[9], "pos": c.slots[9][0], "grp": "search"})
 		await snap("list_role")
+	if want.call("growth"):
+		# the player with the most movement in the squad, then the world's risers
+		var best = c.players[0]
+		for pid in c.players:
+			if G.LV.history(G.s.players[pid]).size() > G.LV.history(G.s.players[best]).size():
+				best = pid
+		main.root("player", {"pid": best})
+		await snap("growth_card")
+		main.root("player", {"pid": best, "page": 5})
+		await snap("growth")
+		var rs = G.LV.risers(5)
+		if rs.size() > 0:
+			main.root("player", {"pid": rs[0].id, "page": 5})
+			await snap("growth_riser")
+		main.root("search", {"list": "risers", "grp": "world"})
+		await snap("risers")
 	if want.call("player"):
 		main.root("search")
 		await snap("search")
@@ -461,7 +477,7 @@ func run(m):
 		await snap("search_attr")
 		main.root("player", {"pid": c.xi[9]})
 		await snap("player")
-		for pg in [1, 2, 3, 4, 5]:
+		for pg in [1, 2, 3, 4, 5, 6]:
 			main.stack[-1].page = pg
 			main.stack[-1].refresh()
 			await snap("player_p%d" % pg)

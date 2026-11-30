@@ -2,7 +2,7 @@ extends "res://scripts/screens/screen.gd"
 # Player profile with attributes, contract, season stats and actions.
 
 
-const PAGES = ["Profile", "Personal", "Roles & Skills", "Contract", "Stats", "Manage"]
+const PAGES = ["Profile", "Personal", "Roles & Skills", "Contract", "Stats", "Growth", "Manage"]
 const POS_XY = {"GK": [.5, .06], "CB": [.5, .2], "LB": [.14, .26], "RB": [.86, .26], "CDM": [.5, .37], "CM": [.5, .5], "LM": [.12, .52], "RM": [.88, .52],
 	"CAM": [.5, .65], "LW": [.15, .78], "RW": [.85, .78], "ST": [.5, .89]}
 
@@ -102,6 +102,9 @@ func _page(p: Dictionary, own: bool, free: bool):
 	var club = s.clubs[p.club] if not free else null
 	var known = G.OPS.knows(p) or p.get("loan", -1) == uc.id
 	var h = panes(12, 20)
+	if page == 5:
+		_growth(p, h, known, own, free)
+		return
 	var roles = []
 	for rid in G.RL.BY_POS[p.pos]:
 		roles.append([G.RL.suit(p, rid), rid])
@@ -124,9 +127,14 @@ func _page(p: Dictionary, own: bool, free: bool):
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.clip_text = true
 		cv.add_child(nm)
-		var pt = UI.lbl("Potential %s" % (str(p.pot) if known else G.OPS.pot_text(p)), 15, UI.MUTED)
-		pt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cv.add_child(pt)
+		var ptr = UI.hb(6)
+		ptr.alignment = BoxContainer.ALIGNMENT_CENTER
+		ptr.add_child(UI.lbl("Potential %s" % (str(p.pot) if known else G.OPS.pot_text(p)), 15, UI.MUTED))
+		ptr.add_child(UI.lbl("%s %s" % [G.LV.arrow(p), G.LV.status(p)], 15, G.LV.arrow_color(p), "semi"))
+		UI.tap(ptr, func():
+			page = 5
+			refresh())
+		cv.add_child(ptr)
 		card.add_child(cv)
 		top.add_child(card)
 		# facts on the first line, how he is doing right now on the second: nothing to scroll for
@@ -442,7 +450,7 @@ func build():
 	body.add_child(UI.margin(UI.seg(PAGES, page, func(i):
 		page = i
 		refresh(), 17), 20, 0, 20, 6))
-	if page < 5:
+	if page < 6:
 		_page(p, own, free)
 		_bar(p)
 		return
@@ -1015,3 +1023,83 @@ func _release(p: Dictionary):
 		G.fix_lineup()
 		G.news("%s release %s." % [G.uc().name, G.pfull(p)])
 		UI.main.back(), true)
+
+
+# ---------------------------------------------------------------- Growth: Living Potential
+func _growth(p: Dictionary, h: Control, known: bool, own: bool, free: bool):
+	var s = G.s
+	var a = G.age(p)
+	var lp = pane(470, 8)
+	h.add_child(lp[0])
+	var v = lp[1]
+	v.add_child(UI.caps("Living potential", 17, UI.accent))
+	var top = UI.hb(8)
+	top.add_child(_info("Rating now", str(p.ovr), UI.ovr_color(p.ovr)))
+	top.add_child(_info("Potential", str(p.pot) if known else G.OPS.pot_text(p), UI.TEXT if known else UI.MUTED))
+	top.add_child(_info("Trend", "%s %s" % [G.LV.arrow(p), G.LV.status(p)], G.LV.arrow_color(p)))
+	var sg = G.LV.season_gain(p)
+	top.add_child(_info("This season", "%+d" % sg if sg != 0 else "0", UI.GREEN if sg > 0 else (UI.RED if sg < 0 else UI.TEXT)))
+	v.add_child(top)
+	# room between rating and ceiling, and progress to the next permanent change
+	var room = UI.hb(8)
+	room.add_child(UI.lbl("Room to grow", 16, UI.MUTED))
+	var rb = UI.bar(clampf(float(p.ovr - 40) / maxf(1.0, float(p.pot - 40)), 0.0, 1.0) if known else 0.5, UI.ovr_color(p.ovr), 10)
+	rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.add_child(rb)
+	room.add_child(UI.lbl(("%d to go" % (p.pot - p.ovr)) if known else "scout him", 16, UI.TEXT, "semi"))
+	v.add_child(room)
+	var pr = G.LV.progress(p)
+	var nx = UI.hb(8)
+	nx.add_child(UI.lbl("Next +1 from form" if pr >= 0 else "Heading for -1", 16, UI.MUTED))
+	var nb = UI.bar(absf(pr), UI.GREEN if pr >= 0 else UI.RED, 10)
+	nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nx.add_child(nb)
+	nx.add_child(UI.lbl("%d%%" % int(absf(pr) * 100), 16, UI.TEXT, "semi"))
+	v.add_child(nx)
+	v.add_child(UI.divider())
+	v.add_child(UI.caps("What moves him", 15, UI.MUTED))
+	var aw = "growing fast" if a <= 21 else ("still growing" if a <= 24 else ("near his peak" if a <= 28 else ("form still counts, less" if a <= 31 else "fading with age")))
+	v.add_child(UI.kv("Age %d" % a, aw, UI.GREEN if a <= 24 else (UI.TEXT if a <= 31 else UI.AMBER), 18))
+	if not free:
+		var c = s.clubs[p.club]
+		var lvl = float(G.LV.league_levels().get(c.lg, c.rep))
+		var over = p.ovr - lvl
+		var lt = "room to grow here" if over <= G.LV.CAP_FREE else ("growth fading: needs a bigger league" if over < G.LV.CAP_FREE + G.LV.CAP_SPAN else "too good for this league: needs a move up")
+		v.add_child(UI.kv("%s level %d" % [s.leagues[c.lg].short, int(round(lvl))], lt, UI.GREEN if over <= G.LV.CAP_FREE else UI.AMBER, 18))
+		var ud = float(c.rep) - p.ovr
+		if ud >= 3:
+			v.add_child(UI.kv("Below the squad level", "good games count %d%% more" % int(minf(60.0, ud * 5.0)), UI.GREEN, 18))
+	var w = str(p.lv.w) if p.has("lv") else ""
+	v.add_child(UI.kv("Last month", w if w != "" else "not enough games yet", UI.TEXT if w != "" else UI.DIM, 18))
+	if known:
+		var per = G.PS.personality(p)
+		var pe = "develops faster" if per in G.LV.GOOD else ("develops slower" if per in G.LV.POOR else "no effect")
+		v.add_child(UI.kv(per, pe, UI.GREEN if per in G.LV.GOOD else (UI.AMBER if per in G.LV.POOR else UI.MUTED), 18))
+	if own:
+		var m = int(p.get("mentor", -1))
+		v.add_child(UI.kv("Mentor", G.pname(s.players[m]) if m >= 0 and s.players.has(m) and s.players[m].club == p.club else "none (Development Hub)", UI.GREEN if m >= 0 else UI.DIM, 18))
+		v.add_child(UI.kv("Training and coaches", "growth %+d%%" % int(round((G.OPS.growth_mult(p) - 1.0) * 100)), UI.TEXT, 18))
+	# right: why it moved
+	var rp = pane(0, 6)
+	h.add_child(rp[0])
+	var r = rp[1]
+	r.add_child(UI.caps("Why it moved", 17, UI.accent))
+	var hist = G.LV.history(p)
+	if hist.size() == 0:
+		r.add_child(UI.wrap("Nothing yet. On the first of every month in the season, each player is measured against the players in his line in his league. Two or more good games bank progress, and a full point banked is a permanent +1. Poor form, no football and long injuries work the other way, on the rating or on the ceiling.", 17, UI.MUTED))
+		return
+	for e in hist:
+		var row = UI.panel(Color(1, 1, 1, 0.04), 8, 10, 5)
+		var rh = UI.hb(8)
+		var dt = UI.lbl("%s %d" % [G.LV.MONTHS[int(e[1])], int(e[0]) + (1 if int(e[1]) <= 6 else 0)], 16, UI.MUTED)
+		dt.custom_minimum_size = Vector2(82, 0)
+		rh.add_child(dt)
+		if int(e[2]) != 0:
+			rh.add_child(UI.chip("%+d OVR" % int(e[2]), Color(UI.GREEN if int(e[2]) > 0 else UI.RED, 0.18), UI.GREEN if int(e[2]) > 0 else UI.RED, 14))
+		if int(e[3]) != 0 and known:
+			rh.add_child(UI.chip("%+d POT" % int(e[3]), Color(UI.accent if int(e[3]) > 0 else UI.AMBER, 0.18), UI.accent if int(e[3]) > 0 else UI.AMBER, 14))
+		elif int(e[3]) != 0:
+			rh.add_child(UI.chip("POT ?", Color(1, 1, 1, 0.08), UI.MUTED, 14))
+		rh.add_child(UI.lbl_fill(str(e[4]), 17, UI.TEXT))
+		row.add_child(rh)
+		r.add_child(row)

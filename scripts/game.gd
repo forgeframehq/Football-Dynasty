@@ -18,6 +18,7 @@ const STY = preload("res://scripts/stories.gd")
 const SN = preload("res://scripts/scout_net.gd")
 const WD = preload("res://scripts/world.gd")
 const IT = preload("res://scripts/intl.gd")
+const LV = preload("res://scripts/living.gd")
 
 const SAVE_V = 2
 var slot := 0
@@ -1092,6 +1093,10 @@ func apply_match(sim):
 			ss.g += q.g
 			ss.a += q.a
 			ss.rs += q.r
+			if (q.tout if q.tout >= 0 else 90) - q.tin >= 30:
+				# Living Potential only reads games of half an hour or more (a cameo's rating is squashed towards 6.3)
+				ss["la"] = int(ss.get("la", 0)) + 1
+				ss["lr"] = float(ss.get("lr", 0.0)) + q.r
 			ss.yc += q.yc
 			ss.rc += q.rc
 			p.cg += q.g
@@ -1306,12 +1311,19 @@ func develop_all():
 				else:
 					down.append("%s (%d)" % [pname(p), p.ovr])
 	OPS.monthly_training()
-	if up.size() + down.size() > 0:
+	var lv = LV.monthly() if not s.has("nolv") else {"up": [], "down": [], "pot": []}
+	if up.size() + down.size() + lv.up.size() + lv.down.size() + lv.pot.size() > 0:
 		var body = ""
 		if up.size() > 0:
-			body += "Improved: " + ", ".join(up) + "."
+			body += "Training: " + ", ".join(up) + "."
+		if lv.up.size() > 0:
+			body += ("\n\n" if body != "" else "") + "Form, permanent: " + "; ".join(lv.up) + "."
+		if lv.pot.size() > 0:
+			body += ("\n\n" if body != "" else "") + "Potential: " + "; ".join(lv.pot) + "."
 		if down.size() > 0:
-			body += ("\n\n" if body != "" else "") + "Declined: " + ", ".join(down) + "."
+			body += ("\n\n" if body != "" else "") + "Declined with age: " + ", ".join(down) + "."
+		if lv.down.size() > 0:
+			body += ("\n\n" if body != "" else "") + "Poor form: " + "; ".join(lv.down) + "."
 		msg("Monthly development report", body, "info")
 
 

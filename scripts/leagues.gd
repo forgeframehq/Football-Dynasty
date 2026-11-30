@@ -347,6 +347,7 @@ static func top_scorer(lg: int):
 
 static func rollover():
 	G.OPS.spx_rollover()
+	G.LV.world_check()
 	var s = G.s
 	var rng = G.rng
 	var u = s.user

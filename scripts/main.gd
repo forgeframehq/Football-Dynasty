@@ -92,6 +92,9 @@ func _ready():
 		load("res://dev/mktest.gd").run(self)
 		get_tree().quit()
 		return
+	if "--lvtest" in ua:
+		load("res://dev/lvtest.gd").run(self)
+		return
 	if "--selftest" in ua:
 		load("res://dev/selftest.gd").run(self)
 		return
@@ -1036,6 +1039,7 @@ func menu_items(key: String) -> Array:
 		a.append(_row("award", "Team of the Week", "The best eleven of the last seven days", func(): root("lists", {"kind": "totw", "grp": "world"})))
 		a.append(_row("crown", "Top 50 Players", "Best in the world", func(): root("search", {"list": "top50", "grp": "world"})))
 		a.append(_row("sparkles", "Wonderkids", "Best aged 21 or under", func(): root("search", {"list": "wonderkids", "grp": "world"})))
+		a.append(_row("trending-up", "Risers", "Climbing fastest this season", func(): root("search", {"list": "risers", "grp": "world"})))
 	elif key == "search":
 		a.append(_row("search", "Player Search", "Every player, sortable", func(): root("search")))
 		a.append(_row("clipboard-list", "Staff Search", "Coaches, physios, scouts", func(): root("staffsearch", {"grp": "search"})))
@@ -1073,7 +1077,7 @@ const MENU_GROUPS = {
 	"manager": [["Job", ["Manager Profile", "Board Confidence", "My Contract", "Board Request", "Jobs", "Philosophy"]], "|",
 		["Money and life", ["Lifestyle", "My Home", "Investments", "Club Ownership", "Social"]], ["Career", ["Trophy Cabinet", "Career Timeline", "Game Status"]]],
 	"world": [["Competitions", ["Club Division", "Cups & Continental", "World Leagues", "International"]], ["Leagues", []], "|",
-		["News", ["Live Scores", "Transfer Centre", "Manager Watch", "League Standards"]], ["Best players", ["Player Stats", "Team of the Week", "Awards", "Top 50 Players", "Wonderkids"]]],
+		["News", ["Live Scores", "Transfer Centre", "Manager Watch", "League Standards"]], ["Best players", ["Player Stats", "Team of the Week", "Awards", "Top 50 Players", "Wonderkids", "Risers"]]],
 	"search": [["Find", ["Player Search", "Staff Search", "Role Finder", "Find Club", "Scouting"]], ["Deals", ["Transfer Market", "Jobs"]], "|",
 		["Quick lists", ["Bargains", "Free Agents", "Transfer Listed", "Expiring Contracts"]]],
 	"options": [["Game", ["Save Game", "Settings", "Manual", "Editor", "Exit to Menu"]], "|", ["Your story", ["Achievements", "Season Documentary", "Hall of Fame"]]],

@@ -179,7 +179,8 @@ func trow(p: Dictionary, c: Dictionary, cols: Array, loan: bool) -> Control:
 				h.add_child(oc)
 			"pot":
 				if G.OPS.knows(p):
-					h.add_child(_cell(str(p.pot), w, UI.ovr_color(p.pot) if p.pot > p.ovr else UI.DIM))
+					var ar = G.LV.arrow(p)
+					h.add_child(_cell(str(p.pot) + ("" if ar == "▬" else " " + ar), w, G.LV.arrow_color(p) if ar != "▬" else (UI.ovr_color(p.pot) if p.pot > p.ovr else UI.DIM)))
 				else:
 					h.add_child(_cell(G.OPS.pot_text(p), w, UI.MUTED, "cond", 16))
 			"cond":

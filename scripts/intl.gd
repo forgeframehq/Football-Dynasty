@@ -145,7 +145,7 @@ static func _match(cur: Dictionary, h: String, a: String, ko: bool) -> Array:
 			if sq.is_empty():
 				break
 			var pick = _scorer(sq)
-			if pick >= 0:
+			if pick >= 0 and G.s.players.has(pick):   # a squad can still list a player who has since retired
 				cur.scorers[pick] = int(cur.scorers.get(pick, 0)) + 1
 				var p = G.s.players[pick]
 				var cp = G.PS.caps(p)
