@@ -296,3 +296,6 @@ Sudhi wanted one feature that makes the game different: dynamic potential. Agree
 - UI: player page "Growth" (index 5; Manage moved to 6): trend, room to grow, progress to next +1, what moves him, why it moved. Profile card shows the trend under potential (tap opens Growth). Squad potential column shows the arrow. Search list "Risers" (world menu).
 - Test: `godot --headless --path . -- --lvtest N [nolv]` plays N seasons and prints movement per season, diagnostics, climbers, save size. Five seasons: about 16-20% of regulars gain from form each season, about as many drop; regulars below their club's level rise about as often (15-33%); breakthroughs 5-25 a season worldwide; n90 11 -> 22.
 - Also fixed: international tournament crash when a squad still listed a retired player (`intl.gd _match`).
+
+## v1.4.1 (30 Nov, APK, code 22): stronger prime-age form
+Sudhi asked for about +5 for a great season by a mid-rated player. Age factor for form gains: 22-27 now 1.5 (was 1.1/0.8), 28-30 0.95 (was 0.55); 31+ unchanged. One season test, regulars aged 24-27: +5 or more for about 1% (the great seasons), +3/+4 about 6%, +1/+2 about 38%; ages 28-30 top out around +3 to +5. Top-end inflation unchanged from 1.4.0 (world check). lvtest now reads the full season gain (`lv.sg`), not the five-entry log, and prints league counts.

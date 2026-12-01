@@ -41,9 +41,8 @@ static func league_levels() -> Dictionary:
 
 static func _age_up(a: int) -> float:
 	if a <= 21: return 1.35
-	if a <= 24: return 1.1
-	if a <= 27: return 0.8
-	if a <= 30: return 0.55
+	if a <= 27: return 1.5    # prime years: a great season is worth about +5
+	if a <= 30: return 0.95
 	if a <= 33: return 0.3
 	return 0.12
 

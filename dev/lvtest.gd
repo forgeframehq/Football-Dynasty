@@ -26,6 +26,16 @@ static func run(node: Node):
 	for k in lvl:
 		ll.append([snapped(lvl[k], 0.1), s.leagues[k].name])
 	ll.sort_custom(func(a, b): return a[0] > b[0])
+	var played = 0
+	var tiers = {}
+	var nat = {}
+	for lg in s.leagues:
+		if lg.clubs.size() > 0:
+			tiers[int(lg.tier)] = int(tiers.get(int(lg.tier), 0)) + 1
+			nat[str(lg.get("country", lg.get("nat", "")))] = true
+			if lg.get("fix", []).size() > 0 or not lg.get("roe", false):
+				played += 1
+	print("LV leagues: ", s.leagues.size(), " with clubs, by tier ", tiers, " countries ", nat.size(), " fixtures(not roe) ", played)
 	print("LV league levels (top/bottom): ", ll.slice(0, 6), " ... ", ll.slice(ll.size() - 4))
 	for se in seasons:
 		var season = s.season
@@ -153,6 +163,18 @@ static func _report(season: int, before: Dictionary, lvl: Dictionary):
 			if before.has(pid) and before[pid][2] <= -3:
 				u_n += 1
 				if net >= 1: u_up += 1
+	var prime = {}
+	var old30 = {}
+	for pid in s.players:
+		var p = s.players[pid]
+		if p.club >= 0 and p.has("lv") and _aps(p, season) >= 20:
+			var f = int(p.lv.sg) if int(p.lv.s) == season else 0
+			var ag = G.age(p) - 1
+			if ag >= 24 and ag <= 27:
+				prime[f] = int(prime.get(f, 0)) + 1
+			elif ag >= 28 and ag <= 30:
+				old30[f] = int(old30.get(f, 0)) + 1
+	print("    form gains this season, ages 24-27 {gain: players}: ", prime, "  ages 28-30: ", old30)
 	print("    regulars (20+ apps): %d | net up from form/events: %d (%.0f%%) | net down: %d (%.0f%%)" % [reg, r_up, 100.0 * r_up / max(1, reg), r_dn, 100.0 * r_dn / max(1, reg)], " | below squad level: ", u_n, " up ", "%.0f%%" % (100.0 * u_up / max(1, u_n)))
 	print("    ", _dist())
 	_diag()
