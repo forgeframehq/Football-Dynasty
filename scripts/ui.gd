@@ -469,6 +469,11 @@ func short_form(text: String) -> String:
 	var ab = abbrev(text)
 	if ab != "" and ab.length() > 10:
 		return ab + "|" + ab.substr(ab.find(" ") + 1)
+	var w = text.split(" ", false)
+	if ab == "" and w.size() == 2 and w[0].length() == 2 and w[0].ends_with(".") and w[1].length() > 6:
+		return w[1]      # already "G. Donnarumma": the surname alone
+	if w.size() == 1 and "-" in text and text.length() > 10 and text[0] == text[0].to_upper():
+		return text.split("-")[0]      # "Dewsbury-Hall" -> "Dewsbury"
 	return ab
 
 
@@ -554,14 +559,24 @@ func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
 						want = sn
 						lines = n
 						break
+		if lines == 1 and w > room:
+			# sizes do not scale exactly with the font size: step down until it really fits, then try the short form
+			var lo = max(14, int(b * lst))
+			while want > lo and fn.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, want).x > room:
+				want -= 1
+			if fn.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, want).x > room and sh != "" and txt == full:
+				txt = sh.split("|", false)[0]
+				want = b
+				while want > lo and fn.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, want).x > room:
+					want -= 1
 		if l.text != txt:
 			l.text = txt
 		l.set_meta("fit_set", txt)
 		var wrap_mode = TextServer.AUTOWRAP_WORD_SMART if lines > 1 else TextServer.AUTOWRAP_OFF
-		if l.autowrap_mode != wrap_mode or (lines == 2 and l.max_lines_visible != 2) or (lines > 2 and l.max_lines_visible != -1):
+		if l.autowrap_mode != wrap_mode:
 			l.autowrap_mode = wrap_mode
-			# up to two lines in a dense row; a sentence that needs three or more may take what it needs
-			l.max_lines_visible = lines if lines == 2 else -1
+			# no line cap: the size was chosen for the lines wanted, and one line more beats a cut word
+			l.max_lines_visible = -1
 			# a clipping label keeps a one-line height: the second line would be cut away
 			l.clip_text = lines == 1
 		if l.get_theme_font_size("font_size") != want:
@@ -570,8 +585,6 @@ func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
 		while lines > 1 and want > min(14, b) and l.get_line_count() > lines:
 			want -= 1
 			l.add_theme_font_size_override("font_size", want)
-		if lines > 1 and l.get_line_count() > lines:
-			l.max_lines_visible = l.get_line_count()      # better one more line than a cut sentence
 	l.resized.connect(f)
 	return l
 
@@ -793,7 +806,7 @@ func btn(text: String, cb: Callable, kind := "primary", icon_name := "", height 
 	l.custom_minimum_size = Vector2(min(natural + 4, 84), 0)
 	# a squeezed two-word button ("Board request") goes onto two lines before it is cut
 	l.set_meta("fit_words", 2)
-	fit(l, 0.6)
+	fit(l, 0.45)
 	h.add_child(l)
 	p.add_child(h)
 	tap(p, cb, true)

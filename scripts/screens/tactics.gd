@@ -307,7 +307,9 @@ func _row(p: Dictionary, kind: String, slot: int, c: Dictionary) -> Control:
 	elif typeof(al) == TYPE_STRING and al != "":
 		alt += " / " + al
 	var state = "injured" if p.inj > 0 else ("suspended" if p.susp > 0 else "%d%%" % int(p.cond))
-	var info = UI.fit(UI.lbl_fill("%s · %s" % [state, alt], 14, UI.RED if not G.available(p) else UI.MUTED), 0.9, "%s · %s" % [state, p.pos], false)
+	var info = UI.lbl("%s · %s" % [state, alt], 14, UI.RED if not G.available(p) else UI.MUTED)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UI.fit(info, 0.9, "%s · %s" % [state, p.pos], false)
 	info.size_flags_stretch_ratio = 1.0
 	h.add_child(info)
 	var av = G.TC.arrow(p)

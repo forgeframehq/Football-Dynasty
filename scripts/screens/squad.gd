@@ -66,7 +66,7 @@ func build():
 	for cdef in COLS:
 		if not wide and cdef[0] in ["ap", "cend", "nat", "form"]:
 			continue
-		if UI.tight() and cdef[0] in ["g", "a", "pot"]:
+		if UI.tight(1300) and cdef[0] in ["g", "a", "pot"]:
 			continue      # large text on a narrow screen: goals, assists and potential make room (they are on the profile)
 		cols.append(cdef)
 	var key = st.get("sq_col", "pos")

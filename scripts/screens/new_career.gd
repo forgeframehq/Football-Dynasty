@@ -919,7 +919,10 @@ func _manager():
 	sp.custom_minimum_size = Vector2(280 if UI.tight() else 340, 0)
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sv = UI.vb(8)
-	sp.add_child(sv)
+	# the summary scrolls inside its panel: with large text on a short screen it is taller than the page
+	var ssc = UI.scroll(sv)
+	ssc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sp.add_child(ssc)
 	h.add_child(sp)
 	var rep = 22.0 + prof.badge * 11.0 + prof.bg * 5.0
 	var full = ("%s %s" % [fn, ln]).strip_edges()

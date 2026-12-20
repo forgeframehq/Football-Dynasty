@@ -273,6 +273,7 @@ func _chip(c: Dictionary, k: String, at: Vector2) -> Control:
 	p.add_child(v)
 	p.position = at - Vector2(70, 30)
 	p.custom_minimum_size = Vector2(140, 0)
+	p.set_meta("chip", true)
 	UI.tap(p, func():
 		sel = "" if sel == k else k
 		refresh(), true)
@@ -348,6 +349,12 @@ func _apply():
 	world.scale = Vector2(zoom, zoom)
 	var view = wrap.size - Vector2(400 if sel != "" else 0, 0)
 	world.position = view / 2.0 - cam * zoom
+	# a building's name tag only shows while the whole tag is in view (not half under the edge or the side panel)
+	var vr = Rect2(Vector2.ZERO, view)
+	for ch in world.get_children():
+		if ch is Control and ch.has_meta("chip"):
+			var r = Rect2(world.position + ch.position * zoom, ch.size * zoom)
+			ch.visible = vr.encloses(r)
 
 
 func _zoom(z: float, about: Vector2):
