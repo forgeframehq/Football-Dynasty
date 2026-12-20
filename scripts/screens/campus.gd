@@ -137,7 +137,7 @@ func build():
 	var c = G.uc()
 	G.OPS.ensure(c)
 	body.add_child(UI.topbar("Club City", true, UI.chip(G.money(c.budget), Color(UI.GREEN, 0.14), UI.GREEN, 20)))
-	UI.main.t_sub = "Stadium %s · drag to move, pinch to zoom, tap a building" % G.OPS._thousands(G.OPS.capacity(c))
+	UI.main.t_sub = "Stadium %s · tap a building · drag or pinch to look around" % G.OPS._thousands(G.OPS.capacity(c))
 	wrap = Control.new()
 	wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	wrap.clip_contents = true

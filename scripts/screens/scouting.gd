@@ -31,7 +31,9 @@ func build():
 	var lr = UI.panel(UI.CARD2, 12, 12, 8, Color(1, 1, 1, 0.1))
 	var lh = UI.hb(8)
 	lh.add_child(UI.caps("League", 15, UI.MUTED))
-	var ln = UI.fill(UI.lbl(s.leagues[lg].name, 20, UI.TEXT, "semi"))
+	var ln = UI.lbl(s.leagues[lg].name, 20, UI.TEXT, "semi")
+	ln.set_meta("fit_words", 2)      # "Premier / League" on two lines in a narrow column
+	UI.fill(ln)
 	ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	lh.add_child(ln)
 	lh.add_child(UI.icon("chevron-right", 20, UI.MUTED))
@@ -176,7 +178,9 @@ func _brief_pane(h: Control):
 					cur = i
 			var lr = UI.panel(Color(1, 1, 1, 0.05), 8, 10, 5)
 			var lh = UI.hb(6)
-			lh.add_child(UI.lbl_fill(opts[cur][1], 15, UI.TEXT if cur > 0 else UI.MUTED))
+			var ll = UI.lbl_fill(opts[cur][1], 15, UI.TEXT if cur > 0 else UI.MUTED)
+			ll.set_meta("fit_words", 2)      # a league name may take two lines in a narrow column
+			lh.add_child(ll)
 			lh.add_child(UI.icon("chevron-right", 16, UI.MUTED))
 			lr.add_child(lh)
 			UI.tap(lr, func():

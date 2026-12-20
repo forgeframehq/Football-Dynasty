@@ -90,10 +90,19 @@ func build():
 	list.sort_custom(func(x, y): return x.wage > y.wage)
 	v.add_child(UI.caps("Wage bill · %d players" % list.size(), 15, UI.accent))
 	var w2 = [38, 0, -26, 32, -62, -44]
-	v.add_child(UI.trow(["Pos", "Player", "Age", "Ovr", "A week", "Until"], w2, {"head": true, "sep": 4}))
+	var heads = ["Pos", "Player", "Age", "Ovr", "A week", "Until"]
+	var drop = UI.tight()      # large text on a narrow screen: age goes, the name needs the room
+	if drop:
+		# age and contract end go (both are on the player's page); the name needs the room
+		w2 = [38, 0, 32, -62]
+		heads = ["Pos", "Player", "Ovr", "A week"]
+	v.add_child(UI.trow(heads, w2, {"head": true, "sep": 4}))
 	for i in list.size():
 		var p = list[i]
 		var pid = p.id
 		var ending = p.cend <= s.season + 1
-		v.add_child(UI.trow([UI.pos(p.pos, 15), G.pname(p), G.age(p), UI.ovr(p.ovr, 16), G.money(p.wage), p.cend], w2,
-			{"size": 18, "alt": i % 2 == 0, "pad": 3, "sep": 4, "cols": {2: UI.MUTED, 5: UI.AMBER if ending else UI.MUTED}, "tap": func(): UI.main.open("player", {"pid": pid})}))
+		var cells = [UI.pos(p.pos, 15), G.pname(p), G.age(p), UI.ovr(p.ovr, 16), G.money(p.wage), p.cend]
+		if drop:
+			cells = [cells[0], cells[1], cells[3], cells[4]]
+		v.add_child(UI.trow(cells, w2,
+			{"size": 18, "alt": i % 2 == 0, "pad": 3, "sep": 4, "cols": {2: UI.MUTED, 5: UI.AMBER if ending else UI.MUTED} if not drop else {}, "tap": func(): UI.main.open("player", {"pid": pid})}))

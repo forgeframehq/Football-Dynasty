@@ -21,7 +21,7 @@ func build():
 	var tabs = UI.seg(["First team", "Youth", "On loan"], tab, func(i):
 		st["sq_tab"] = i
 		refresh(), 18)
-	tabs.custom_minimum_size = Vector2(300, 0)
+	tabs.custom_minimum_size = Vector2(240 if UI.tight() else 300, 0)
 	body.add_child(UI.topbar(["First Team", "Youth & Reserves", "Loan Watch"][tab], false, tabs))
 	var all = []
 	var loaned = []
@@ -66,6 +66,8 @@ func build():
 	for cdef in COLS:
 		if not wide and cdef[0] in ["ap", "cend", "nat", "form"]:
 			continue
+		if UI.tight() and cdef[0] in ["g", "a", "pot"]:
+			continue      # large text on a narrow screen: goals, assists and potential make room (they are on the profile)
 		cols.append(cdef)
 	var key = st.get("sq_col", "pos")
 	var desc = st.get("sq_desc", true)

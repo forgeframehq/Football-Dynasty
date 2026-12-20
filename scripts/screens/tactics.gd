@@ -175,7 +175,8 @@ func _verdict(c: Dictionary):
 	h.add_child(wl)
 	h.add_child(UI.caps("they play %s" % rep.style, 14, UI.AMBER if rep.changed else UI.DIM))
 	p.add_child(h)
-	body.add_child(UI.margin(p, 20, 0, 20, 2))
+	# during a match the screen has no top bar: keep the banner clear of the rounded glass
+	body.add_child(UI.margin(p, 20, 0 if UI.main.uses_chrome() else int(UI.main.pad.y), 20, 2))
 
 
 func _head(v: Control, text: String, right := ""):
@@ -777,7 +778,8 @@ func _playstyle(v: Control, c: Dictionary):
 			off.append("%s (%s%s)" % [G.pname(p), str(c.roles[i]).to_upper(), (" → " + alt.to_upper()) if alt != "" else ""])
 			fixable += 1 if alt != "" else 0
 	var fh = UI.hb(8)
-	var ft = UI.lbl_fill(("Roles outside the style: " + ", ".join(off)) if off.size() > 0 else "Every outfield role suits this style.", 14, UI.MUTED if off.size() > 0 else UI.GREEN)
+	var ft = UI.wrap(("Roles outside the style: " + ", ".join(off)) if off.size() > 0 else "Every outfield role suits this style.", 14, UI.MUTED if off.size() > 0 else UI.GREEN)
+	ft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fh.add_child(ft)
 	if fixable > 0:
 		fh.add_child(UI.btn("Fit %d role%s" % [fixable, "" if fixable == 1 else "s"], func():

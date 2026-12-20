@@ -388,7 +388,18 @@ const TEXT_SIZES = [["Normal", 1.0], ["Large", 1.12], ["Extra large", 1.25]]
 
 func ts() -> float:
 	# the player's text size (Settings > Text size)
-	return float(TEXT_SIZES[clampi(int(G.settings.get("text", 0)), 0, TEXT_SIZES.size() - 1)][1])
+	var t = float(TEXT_SIZES[clampi(int(G.settings.get("text", 0)), 0, TEXT_SIZES.size() - 1)][1])
+	# a short-wide screen (16:9) keeps at least 1000 px of text width, so Extra large stays readable without
+	# squeezing every table (1.2 there instead of 1.25)
+	if main != null and main.size.x > 0:
+		t = min(t, max(1.0, main.size.x / 1000.0))
+	return t
+
+
+func tight(px := 1150.0) -> bool:
+	# true when the screen, measured in text widths (Large and Extra large text make it "narrower"), is under px:
+	# dense tables drop a column, side-by-side pairs stack
+	return main != null and main.size.x / ts() < px
 
 
 func fs(size) -> int:
@@ -434,21 +445,31 @@ func cshort(name: String) -> String:
 	if out.is_empty():
 		return ""
 	var sh = " ".join(out)
-	return sh if sh.length() < name.length() else ""
+	if sh.length() < name.length():
+		return sh
+	var w = name.split(" ", false)
+	if w.size() >= 2 and w[0].length() > 3:
+		return w[0].substr(0, 1) + ". " + " ".join(w.slice(1))     # "Real Sociedad" -> "R. Sociedad"
+	return ""
 
 
 func is_club(text: String) -> bool:
 	if club_names.is_empty() and G.s.has("clubs"):
 		for c in G.s.clubs:
-			club_names[c.name] = true
+			club_names[c.name] = str(c.get("short", ""))
 	return club_names.has(text)
 
 
 func short_form(text: String) -> String:
 	# the short form fit() falls back to: a club's short name, else a person's initial and surname
+	# ("|" separates a second, shorter fallback: the club's three-letter code, the surname alone)
 	if is_club(text):
-		return cshort(text)
-	return abbrev(text)
+		var code = str(club_names[text])
+		return cshort(text) + ("|" + code if code != "" else "")
+	var ab = abbrev(text)
+	if ab != "" and ab.length() > 10:
+		return ab + "|" + ab.substr(ab.find(" ") + 1)
+	return ab
 
 
 func abbrev(text: String) -> String:
@@ -505,36 +526,52 @@ func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
 			# a little smaller keeps the full text; much smaller reads worse than the short form at full size
 			var near = max(14, int(b * 0.88))
 			if sh != "" and fn.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, near).x > room:
-				txt = sh
-				w = fn.get_string_size(sh, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
+				# the first short form that fits at the smallest size we allow, else the shortest
+				var shorts = sh.split("|", false)
+				var low0 = max(14, int(b * float(l.get_meta("fit_least", 0.72))))
+				txt = shorts[shorts.size() - 1]
+				for cand in shorts:
+					if fn.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, low0).x <= room:
+						txt = cand
+						break
+				w = fn.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
 			var low = max(14, int(b * lst))
 			want = b if w <= room else max(low, int(b * room / w))
 			# names stay on one line (two-line names break a dense row); sentences of three words or more may wrap
-			if w * want / b > room and l.get_meta("fit_two", true) and "\n" not in txt and txt.split(" ", false).size() >= 3:
+			if w * want / b > room and l.get_meta("fit_two", true) and "\n" not in txt and txt.split(" ", false).size() >= int(l.get_meta("fit_words", 3)):
 				# still too long: two lines, at the largest size where every word fits and the text fills under two lines
 				var longest = 0.0
 				for word in txt.split(" ", false):
 					longest = max(longest, fn.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x)
 				var w_full = fn.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
-				var s2 = int(min(float(b), min(b * room / max(longest, 1.0), b * room * 1.6 / max(w_full, 1.0))))
-				if s2 >= min(14, b):
-					want = s2
-					lines = 2
+				# two lines, or for a long sentence in a narrow column (news, sackings) up to four, before an ellipsis
+				var nwords = txt.split(" ", false).size()
+				for n in [2, 3, 4]:
+					if n > 2 and nwords < 4:
+						break
+					var sn = int(min(float(b), min(b * room / max(longest, 1.0), b * room * (n - 0.4) / max(w_full, 1.0))))
+					if sn >= min(14, b):
+						want = sn
+						lines = n
+						break
 		if l.text != txt:
 			l.text = txt
 		l.set_meta("fit_set", txt)
-		var wrap_mode = TextServer.AUTOWRAP_WORD_SMART if lines == 2 else TextServer.AUTOWRAP_OFF
-		if l.autowrap_mode != wrap_mode:
+		var wrap_mode = TextServer.AUTOWRAP_WORD_SMART if lines > 1 else TextServer.AUTOWRAP_OFF
+		if l.autowrap_mode != wrap_mode or (lines == 2 and l.max_lines_visible != 2) or (lines > 2 and l.max_lines_visible != -1):
 			l.autowrap_mode = wrap_mode
-			l.max_lines_visible = 2 if lines == 2 else -1
+			# up to two lines in a dense row; a sentence that needs three or more may take what it needs
+			l.max_lines_visible = lines if lines == 2 else -1
 			# a clipping label keeps a one-line height: the second line would be cut away
 			l.clip_text = lines == 1
 		if l.get_theme_font_size("font_size") != want:
 			l.add_theme_font_size_override("font_size", want)
 		# word wrapping wastes some of each line: if it still needs a third line, step the size down
-		while lines == 2 and want > min(14, b) and l.get_line_count() > 2:
+		while lines > 1 and want > min(14, b) and l.get_line_count() > lines:
 			want -= 1
 			l.add_theme_font_size_override("font_size", want)
+		if lines > 1 and l.get_line_count() > lines:
+			l.max_lines_visible = l.get_line_count()      # better one more line than a cut sentence
 	l.resized.connect(f)
 	return l
 
@@ -740,7 +777,7 @@ func btn(text: String, cb: Callable, kind := "primary", icon_name := "", height 
 	elif kind == "gold":
 		bg = GOLD
 		fg = Color("0a0e17")
-	var p = panel(bg, 20, 22, 0, border)
+	var p = panel(bg, 20, 14 if tight() else 22, 0, border)
 	p.custom_minimum_size = Vector2(0, height)
 	var h = hb(10)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -754,7 +791,9 @@ func btn(text: String, cb: Callable, kind := "primary", icon_name := "", height 
 	# a button that is not stretched by its row still needs some width of its own: up to 84 px of its text
 	var natural = fonts["disp"].get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
 	l.custom_minimum_size = Vector2(min(natural + 4, 84), 0)
-	fit(l, 0.7)
+	# a squeezed two-word button ("Board request") goes onto two lines before it is cut
+	l.set_meta("fit_words", 2)
+	fit(l, 0.6)
 	h.add_child(l)
 	p.add_child(h)
 	tap(p, cb, true)
@@ -982,7 +1021,7 @@ func seg(options: Array, sel: int, cb: Callable, size := 22, vpad := 9) -> Panel
 	var h = hb(4)
 	for i in options.size():
 		var on = i == sel
-		var it = panel(accent if on else Color(0, 0, 0, 0), 12 if vpad >= 9 else 8, 8 if vpad >= 9 else 4, vpad)
+		var it = panel(accent if on else Color(0, 0, 0, 0), 12 if vpad >= 9 else 8, (8 if vpad >= 9 else 4) if options.size() < 5 else 3, vpad)
 		it.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# longer names get more of the bar, so "Talent spotter" is not squeezed as hard as "All"
 		it.size_flags_stretch_ratio = 3.0 + str(options[i]).length()
@@ -1015,8 +1054,11 @@ func stat_tile(label: String, value: String, color := TEXT) -> PanelContainer:
 	var v = vb(0)
 	var a = lbl(value, 34, color, "disp")
 	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# a row of tiles shares the width: the figures shrink rather than push the row off the screen
+	fit(a, 0.6, "", false)
 	var b = caps(label, 17, MUTED)
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fit(b, 0.75)
 	v.add_child(a)
 	v.add_child(b)
 	p.add_child(v)
@@ -1026,12 +1068,25 @@ func stat_tile(label: String, value: String, color := TEXT) -> PanelContainer:
 func kv(k: String, v: String, vc := TEXT, size := 23) -> HBoxContainer:
 	# the name takes the free width and shrinks or wraps; the value keeps its size (callers read child 2 as the value)
 	var h = hb(8)
-	h.add_child(fill(lbl(k, size, MUTED)))
+	var kl0 = lbl(k, size, MUTED)
+	kl0.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	kl0.set_meta("fit_words", 2)      # "Business / income" on two lines before it is cut
+	h.add_child(fit(kl0, 0.6))
 	var gap = Control.new()
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(gap)
 	var vl = lbl(v, size, vc, "semi")
 	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if v.length() > 12 and v.split(" ", false).size() >= 2:
+		# a long value (a board objective) shares the row and wraps; the name keeps its own width
+		var kl = h.get_child(0)
+		if k.length() <= 18:
+			kl.custom_minimum_size.x = kl.get_theme_font("font").get_string_size(kl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, kl.get_theme_font_size("font_size")).x + 4
+		kl.size_flags_stretch_ratio = max(4, k.length())
+		vl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vl.size_flags_stretch_ratio = v.length()
+		fit(vl, 0.75, short_form(v))
+		vl.set_meta("fit_words", 2)
 	h.add_child(vl)
 	return h
 

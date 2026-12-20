@@ -227,7 +227,9 @@ func _look(row: Control):
 			dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(dot)
 		h.add_child(UI.lbl(k.name, 20, UI.TEXT, "semi"))
-		h.add_child(UI.lbl_fill(k.sub, 16, UI.MUTED))
+		var sl = UI.lbl_fill(k.sub, 16, UI.MUTED)
+		sl.set_meta("fit_words", 2)
+		h.add_child(sl)
 		if on:
 			h.add_child(UI.icon("check", 18, UI.accent))
 		r.add_child(h)

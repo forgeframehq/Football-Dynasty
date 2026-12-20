@@ -101,7 +101,7 @@ func build():
 				u.study = s.day + days
 				UI.toast("Course booked: %d days" % days, UI.GREEN)
 				refresh(), "secondary", "graduation-cap", 44))
-			v.add_child(UI.lbl("Passing earns 3 attribute points and reputation.", 13, UI.DIM))
+			v.add_child(UI.wrap("Passing earns 3 attribute points and reputation.", 14, UI.DIM))
 	else:
 		v.add_child(UI.kv("Coaching badge", "UEFA Pro, the highest", UI.GOLD, 17))
 

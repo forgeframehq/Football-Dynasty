@@ -103,7 +103,7 @@ func _market(v: VBoxContainer):
 	sg.custom_minimum_size = Vector2(196, 0)
 	top.add_child(sg)
 	v.add_child(top)
-	v.add_child(UI.trow(["Company", "7 days", "Price", "Today"], [0, 46, -62, -58], {"head": true, "size": 16, "pad": 1}))
+	v.add_child(UI.trow(["Stock", "7 days", "Price", "Today"], [0, 46, -62, -58], {"head": true, "size": 16, "pad": 1}))
 	var idx = range(l.px.size())
 	if filt == 1:
 		idx = idx.filter(func(i): return int(l.shares.get(i, 0)) > 0)
@@ -210,7 +210,8 @@ func _stock(v: VBoxContainer):
 		lo = min(lo, float(x))
 		hi = max(hi, float(x))
 	var g = GridContainer.new()
-	g.columns = 2
+	# two columns of figures only where the ticket pane is wide enough for both
+	g.columns = 1 if UI.tight(1300) else 2
 	g.add_theme_constant_override("h_separation", 18)
 	g.add_theme_constant_override("v_separation", 0)
 	var cells = [["Previous close", cur(G.OPS.prev_close(l, i)), UI.TEXT], ["Year low", cur(lo), UI.TEXT], ["Year high", cur(hi), UI.TEXT]]

@@ -715,15 +715,15 @@ func _stats_card() -> Control:
 		["Expected goals", "%.2f" % h.xg, "%.2f" % a.xg], ["Corners", str(h.corners), str(a.corners)], ["Fouls", str(h.fouls), str(a.fouls)], ["Yellow cards", str(h.yc), str(a.yc)], ["Red cards", str(h.rc), str(a.rc)]]
 	for r in rows:
 		var rh = UI.hb(8)
+		var cw = 64 if UI.tight() else 90
 		var l1 = UI.lbl(r[1], 25, UI.TEXT, "disp")
-		l1.custom_minimum_size = Vector2(90, 0)
+		l1.custom_minimum_size = Vector2(cw, 0)
 		rh.add_child(l1)
 		var l2 = UI.caps(r[0], 19, UI.MUTED)
-		l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rh.add_child(l2)
+		rh.add_child(UI.fill(l2, {"Expected goals": "xG", "Yellow cards": "Yellows", "Possession": "Poss."}.get(r[0], "").to_upper()))
 		var l3 = UI.lbl(r[2], 25, UI.TEXT, "disp")
-		l3.custom_minimum_size = Vector2(90, 0)
+		l3.custom_minimum_size = Vector2(cw, 0)
 		l3.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		rh.add_child(l3)
 		stv.add_child(rh)

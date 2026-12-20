@@ -290,7 +290,11 @@ func _fixtures(c: Dictionary) -> Control:
 
 
 func _kv2(v: Control, a: Array, b: Array):
-	# two label-value pairs on one line
+	# two label-value pairs on one line (one under the other when large text leaves no room)
+	if UI.tight():
+		for x in [a, b]:
+			v.add_child(UI.kv(x[0], x[1], x[2] if x.size() > 2 else UI.TEXT, 17))
+		return
 	var h = UI.hb(14)
 	for x in [a, b]:
 		var k = UI.kv(x[0], x[1], x[2] if x.size() > 2 else UI.TEXT, 17)

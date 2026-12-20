@@ -409,10 +409,15 @@ func build():
 			pg = 0
 			refresh(), true)
 		fh.add_child(ch)
-	var dv = ColorRect.new()
-	dv.color = Color(1, 1, 1, 0.12)
-	dv.custom_minimum_size = Vector2(1, 0)
-	fh.add_child(dv)
+	if UI.tight(1250):
+		# large text: the quick lists get a row of their own, the filters and name search the next
+		body.add_child(UI.margin(fh, 16, 0, 16, 4))
+		fh = UI.hb(5)
+	else:
+		var dv = ColorRect.new()
+		dv.color = Color(1, 1, 1, 0.12)
+		dv.custom_minimum_size = Vector2(1, 0)
+		fh.add_child(dv)
 	for i in GROUPS.size():
 		var on2 = F.grp == i
 		var ch2 = UI.chip(GROUPS[i], Color(UI.accent, 0.24) if on2 else Color(1, 1, 1, 0.06), UI.accent.lightened(0.3) if on2 else UI.MUTED, 16, 50)
@@ -566,7 +571,7 @@ func _build_custom():
 	var sg = UI.seg(["General", "Positions", "Attributes"], ctab, func(i):
 		ctab = i
 		refresh(), 17, 6)
-	sg.custom_minimum_size = Vector2(430, 0)
+	sg.custom_minimum_size = Vector2(320 if UI.tight(1250) else 430, 0)
 	top.add_child(sg)
 	top.add_child(UI.sp())
 	var small = func(txt: String, ic: String, cb: Callable, kind := 0):
@@ -574,7 +579,10 @@ func _build_custom():
 		var bh = UI.hb(6)
 		var col = UI.on_color(UI.accent) if kind == 1 else UI.TEXT
 		bh.add_child(UI.icon(ic, 20, col))
-		bh.add_child(UI.lbl(txt, 19, col, "bold"))
+		# large text: Templates / Save / Reset become icon buttons, only Show keeps its words
+		if kind == 1 or not UI.tight(1250):
+			bh.add_child(UI.lbl(txt, 19, col, "bold"))
+		b.set_meta("tip", txt)
 		b.add_child(bh)
 		UI.tap(b, cb, true)
 		top.add_child(b)

@@ -185,10 +185,12 @@ func _header(title: String, crumbs: Array, right: Control = null):
 	b.add_child(UI.icon("chevron-left", 30, UI.TEXT))
 	UI.tap(b, func(): UI.main.back(), true)
 	h.add_child(b)
-	h.add_child(UI.lbl(title.to_upper(), 34, UI.TEXT, "xbold"))
+	h.add_child(UI.lbl(title.to_upper(), 28 if UI.tight() else 34, UI.TEXT, "xbold"))
 	h.add_child(UI.sp(10, 0))
-	for i in crumbs.size():
-		if i > 0:
+	# large text on a small screen: only the last step of the trail (the back button covers the rest)
+	var first = crumbs.size() - 1 if UI.tight() else 0
+	for i in range(max(0, first), crumbs.size()):
+		if i > first:
 			h.add_child(UI.icon("chevron-right", 18, UI.DIM))
 		var cr = crumbs[i]
 		var on = i == crumbs.size() - 1
@@ -699,12 +701,20 @@ func _fit_tiles(grid: HFlowContainer, gs: Control):
 	# are only a few, the height too
 	if not is_instance_valid(grid) or not is_instance_valid(gs):
 		return
+	# the room the grid really has: its row less the side panel (its own size would keep a full-row bar at an
+	# old, wider width and pin the grid wider than the screen)
+	var W = gs.size.x - 6
+	var row = gs.get_parent()
+	if row is HBoxContainer:
+		W = row.size.x - 6
+		for o in row.get_children():
+			if o != gs and o is Control and o.visible:
+				W -= o.get_combined_minimum_size().x + row.get_theme_constant("separation")
 	for fr in grid.get_children():
 		if fr is Control and fr.has_meta("fullrow"):
-			fr.custom_minimum_size.x = gs.size.x - 6
+			fr.custom_minimum_size.x = W
 	var tiles = grid.get_children().filter(func(t): return t is Control and t.has_meta("base"))
 	var n = tiles.size()
-	var W = gs.size.x - 6
 	var H = gs.size.y - 6
 	if n == 0 or W < 100:
 		return
@@ -733,7 +743,7 @@ func _tile(w: float, hgt: float, on := false) -> PanelContainer:
 
 func _club_panel() -> Control:
 	var p = UI.panel(UI.CARD, 20, 18, 16, Color(UI.GOLD, 0.45) if pick >= 0 else UI.LINE)
-	p.custom_minimum_size = Vector2(400, 0)
+	p.custom_minimum_size = Vector2(330 if UI.tight() else 400, 0)
 	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var v = UI.vb(8)
 	# fixed width: a long line (star player's name) must not widen the panel and squeeze the club grid
@@ -858,12 +868,12 @@ func _manager():
 	v.add_child(UI.seg(["Nat C", "Nat B", "UEFA B", "UEFA A", "Pro"], prof.badge, func(i):
 		prof.badge = i
 		_apply_style()
-		refresh(), 17))
+		refresh(), 15))
 	v.add_child(UI.caps("Playing career", 18, UI.MUTED))
 	v.add_child(UI.seg(["Sunday", "Semi-pro", "Pro", "Int'l"], prof.bg, func(i):
 		prof.bg = i
 		_apply_style()
-		refresh(), 17))
+		refresh(), 15))
 	# coaching style
 	var b = pane(0, 8)
 	h.add_child(b[0])
@@ -879,7 +889,7 @@ func _manager():
 	v.add_child(UI.seg(names, style, func(i):
 		style = i
 		_apply_style()
-		refresh(), 17))
+		refresh(), 15))
 	v.add_child(UI.wrap(STYLES[style][2] + " Adjust the points if you like.", 17, UI.MUTED))
 	for m in G.OPS.MATTR:
 		var k = m[0]
@@ -887,7 +897,7 @@ func _manager():
 		var rh = UI.hb(10)
 		var tv = UI.vb(-3)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tv.add_child(UI.lbl(m[1], 22, UI.TEXT, "semi"))
+		tv.add_child(UI.lbl_fill(m[1], 22, UI.TEXT, "semi"))
 		tv.add_child(UI.lbl_fill(m[2], 15, UI.MUTED))
 		rh.add_child(tv)
 		rh.add_child(_step_btn("minus", func():
@@ -906,7 +916,7 @@ func _manager():
 		v.add_child(r)
 	# summary
 	var sp = UI.panel(UI.CARD, 20, 18, 16, Color(UI.GOLD, 0.45))
-	sp.custom_minimum_size = Vector2(340, 0)
+	sp.custom_minimum_size = Vector2(280 if UI.tight() else 340, 0)
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sv = UI.vb(8)
 	sp.add_child(sv)

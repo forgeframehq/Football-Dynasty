@@ -299,3 +299,17 @@ Sudhi wanted one feature that makes the game different: dynamic potential. Agree
 
 ## v1.4.1 (30 Nov, APK, code 22): stronger prime-age form
 Sudhi asked for about +5 for a great season by a mid-rated player. Age factor for form gains: 22-27 now 1.5 (was 1.1/0.8), 28-30 0.95 (was 0.55); 31+ unchanged. One season test, regulars aged 24-27: +5 or more for about 1% (the great seasons), +3/+4 about 6%, +1/+2 about 38%; ages 28-30 top out around +3 to +5. Top-end inflation unchanged from 1.4.0 (world check). lvtest now reads the full season gain (`lv.sg`), not the five-entry log, and prints league counts.
+
+## v1.5.0 (20 Dec 2026): fits every phone, game controller
+- Sudhi plays on phones and an AYN Odin 2 (Android handheld, 1080p 16:9, built-in pad). Poor fit is what put him off this game before; every screen must fit every phone (no clipped words, notch and rounded corners respected).
+- Fit tools (from Cricket Boss): `dev/layout_check.sh [shapes]` runs the screenshot walk at 14 shapes and audits every screen (text cut or under 14 px, ellipsis, boxes pushed off screen or out of their panel, text in the 3% edge band or under the camera). Quick subset: `-- --shots only=home,squad out=/tmp/q [text=2]`; `AUDITDBG=1` prints the widest chain inside an over-wide box. CI runs all 14 shapes beside the APK and puts `fit-<shape>.txt` on the `fit-report` release.
+- `UI.fit(label, least, short, two_lines)`: shrink, then the short form, then (3+ words) two lines, ellipsis last. `lbl_fill` and table cells use it with `UI.short_form()` (club short names via `UI.cshort`, people "G. Donnarumma"). `UI.fill(label)` for a heading sharing a row. `UI.tight()` = large text on a narrow screen: dense tables drop columns. `UI.kv` keys give way. Buttons shrink their text (min 84 px).
+- `screen.pane(w)`: w is now a proportion (w/500 of a stretching pane), min 0.75 w. Base canvas 1200 x 620 (was 1100) so 16:9 has room. `main.pad` = edge band.
+- Settings > Text size: Normal / Large / Extra large (`G.settings.text`, `UI.fs`).
+- Controller: `scripts/pad.gd` (`main.gpad`). Every `UI.tap` control is focusable; A presses, B backs (Android's own Back is de-duplicated), L1/R1 step the first `UI.seg` tab bar on screen (or `screen.pad_page(d)`, or a pager), Start = Continue, right stick scrolls, D-pad/stick repeat when held, a touch hides the ring. Drag-and-drop controls use `UI.pad_accept()` (tactics tokens and rows). `-- --padtest` checks it.
+
+## v1.5.1 (20 Dec 2026, code 24): the last fit problems
+- `UI.fit`: short forms can carry a second, shorter fallback after "|" (`short_form` gives "Newcastle Utd|NEW", "N. Devenish-Meares|Devenish-Meares"); a sentence of 4+ words may take 3-4 lines in a narrow column (news, sackings) before an ellipsis; meta `fit_words` (default 3) lets two-word labels wrap (buttons, kv keys, league names).
+- `UI.kv`: a long value (2+ words, 12+ chars) shares the row and wraps; the key keeps its natural width. `UI.stat_tile` figures shrink. `UI.ts()` keeps at least 1000 px of text width, so Extra large is 1.2 on 16:9.
+- Large text: search splits its filter row, Customise search uses icon buttons, new-career header shows only the last crumb, lifestyle figures go two by two, match stats columns narrow, Manager Watch drops faces on 16:9, invest figures one column.
+- Rail screens opened during a match (Tactics) now keep the edge margin (`screen._inset`).

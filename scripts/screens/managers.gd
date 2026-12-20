@@ -44,12 +44,14 @@ func _hot(v: VBoxContainer):
 		var cid = it[0]
 		var m = G.MG.of(cid)
 		var nm = UI.hb(6)
-		nm.add_child(FED.make(G.MG.face(m), 34))
+		# three columns on a 16:9 screen leave no room for the face beside the name
+		if UI.main.size.x >= 1400 / UI.ts():
+			nm.add_child(FED.make(G.MG.face(m), 34))
 		nm.add_child(UI.badge(s.clubs[cid], 22))
 		var tv = UI.vb(-5)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.add_child(UI.lbl_fill(G.MG.nm(m), 16, UI.TEXT, "semi"))
-		tv.add_child(UI.lbl_fill(s.clubs[cid].name, 14, UI.DIM))
+		tv.add_child(UI.fit(UI.lbl_fill(s.clubs[cid].name, 14, UI.DIM), 0.72, UI.short_form(s.clubs[cid].name), false))
 		nm.add_child(tv)
 		var p = float(it[1])
 		var col = UI.RED if p > 0.6 else (UI.AMBER if p > 0.35 else UI.MUTED)
@@ -73,7 +75,9 @@ func _rivals(v: VBoxContainer):
 		var cid = it[0]
 		var m = it[1]
 		var nm = UI.hb(6)
-		nm.add_child(FED.make(G.MG.face(m), 34))
+		# three columns on a 16:9 screen leave no room for the face beside the name
+		if UI.main.size.x >= 1400 / UI.ts():
+			nm.add_child(FED.make(G.MG.face(m), 34))
 		nm.add_child(UI.badge(s.clubs[cid], 22))
 		var tv = UI.vb(-5)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL

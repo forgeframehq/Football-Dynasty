@@ -205,7 +205,13 @@ func _showroom(h: Control, lf: Dictionary, homes: bool):
 	th.add_child(tv2)
 	th.add_child(UI.lbl(G.money(price) if price > 0 else "—", 30, UI.GREEN if lf.cash >= price else UI.RED, "xbold"))
 	v.add_child(th)
-	var g = UI.hb(8)
+	# four figures in a row, or two by two when large text leaves too little room
+	var g: Container = UI.hb(8)
+	if UI.tight():
+		g = GridContainer.new()
+		g.columns = 2
+		g.add_theme_constant_override("h_separation", 8)
+		g.add_theme_constant_override("v_separation", 8)
 	if homes:
 		g.add_child(UI.stat_tile("Bedrooms", str(it2[3])))
 		g.add_child(UI.stat_tile("Floor area", "%d m²" % it2[4]))
@@ -299,7 +305,7 @@ func _business(h: Control, lf: Dictionary):
 	v2.add_child(UI.wrap("Savings, rental property, shares and stakes in football clubs are on the Investments page.", 16, UI.MUTED))
 	v2.add_child(UI.btn("Investments", func(): UI.main.root("invest", {"grp": "manager"}), "secondary", "trending-up", 48))
 	v2.add_child(UI.btn("Club ownership", func(): UI.main.root("hub", {"kind": "owner", "grp": "manager"}), "secondary", "landmark", 48))
-	v2.add_child(UI.kv("Business income", "%s/wk" % G.money(lf.income), UI.GREEN))
+	v2.add_child(UI.kv("Income" if UI.tight() else "Business income", "%s/wk" % G.money(lf.income), UI.GREEN, 18))
 
 
 func _money(h: Control, lf: Dictionary):
