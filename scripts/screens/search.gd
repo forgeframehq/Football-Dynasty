@@ -461,7 +461,7 @@ func build():
 		var l = UI.lbl(cd[1] + (" ▾" if on and desc else (" ▴" if on else "")), 19, UI.GOLD if on else UI.TEXT, "semi")
 		if cd[2] > 0:
 			l.custom_minimum_size = Vector2(cd[2], 0)
-			l.clip_text = true
+			UI.fit(l, 0.72, UI.short_form(l.text))
 		else:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if cd[0] != "":
@@ -508,15 +508,14 @@ func build():
 					node = UI.center(UI.flag(p.nat, 34))
 				"Pos":
 					node = UI.lbl(p.pos + ((", " + ", ".join(p.alt)) if p.alt.size() > 0 and w > 60 else ""), 19, UI.TEXT)
-					node.clip_text = true
+					UI.fit(node, 0.72, UI.short_form(node.text))
 				"Age":
 					node = UI.lbl(str(G.age(p)), 21, UI.TEXT, "disp")
 				"Rtg":
 					node = UI.ovr(p.ovr, 19)
 				"Why":
 					node = UI.lbl(str(why.get(p.id, "")), 17, UI.GREEN if (p.listed or p.club < 0) else UI.MUTED)
-					node.clip_text = true
-					node.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+					UI.fit(node, 0.72, UI.short_form(node.text))
 				"Value":
 					node = UI.lbl(G.money(G.value(p)), 21, UI.GOLD if G.value(p) <= c.budget else UI.TEXT, "disp")
 				"Wage":

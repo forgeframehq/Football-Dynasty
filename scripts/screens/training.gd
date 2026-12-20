@@ -74,13 +74,14 @@ func build():
 
 	# squad table
 	var b = pane(0, 2)
+	b[0].size_flags_stretch_ratio = 1.3
 	h.add_child(b[0])
 	sc = b[0].get_child(0)
 	v = b[1]
 	v.add_child(UI.seg(["Room to grow", "Condition", "Age", "Position"], sort, func(i):
 		sort = i
 		refresh(), 15))
-	var w = [40, 0, -30, 36, -34, -46, -40, 132]
+	var w = [38, 0, -28, 34, -32, -44, -36, 0]
 	v.add_child(UI.trow(["Pos", "Player", "Age", "Ovr", "Pot", "Cond", "Mor", "Programme"], w, {"head": true}))
 	for i in list.size():
 		var p = list[i]

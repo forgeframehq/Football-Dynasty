@@ -41,10 +41,10 @@ func build():
 
 	# weekly ledger
 	var b = pane(0, 2)
-	b[0].size_flags_stretch_ratio = 1.15
+	b[0].size_flags_stretch_ratio = 0.9
 	h.add_child(b[0])
 	v = b[1]
-	var w = [0, -92, -92]
+	var w = [0, -80, -80]
 	var now = G.OPS.week_money(c)
 	var has_last = fin.has("net")
 	v.add_child(UI.caps("Weekly ledger", 15, UI.accent))
@@ -81,6 +81,7 @@ func build():
 
 	# wage bill
 	var d = pane(0, 2)
+	d[0].size_flags_stretch_ratio = 1.2
 	h.add_child(d[0])
 	v = d[1]
 	var list = []
@@ -88,11 +89,11 @@ func build():
 		list.append(s.players[pid])
 	list.sort_custom(func(x, y): return x.wage > y.wage)
 	v.add_child(UI.caps("Wage bill · %d players" % list.size(), 15, UI.accent))
-	var w2 = [40, 0, -28, 34, -76, -48]
-	v.add_child(UI.trow(["Pos", "Player", "Age", "Ovr", "A week", "Until"], w2, {"head": true}))
+	var w2 = [38, 0, -26, 32, -62, -44]
+	v.add_child(UI.trow(["Pos", "Player", "Age", "Ovr", "A week", "Until"], w2, {"head": true, "sep": 4}))
 	for i in list.size():
 		var p = list[i]
 		var pid = p.id
 		var ending = p.cend <= s.season + 1
 		v.add_child(UI.trow([UI.pos(p.pos, 15), G.pname(p), G.age(p), UI.ovr(p.ovr, 16), G.money(p.wage), p.cend], w2,
-			{"size": 18, "alt": i % 2 == 0, "pad": 3, "cols": {2: UI.MUTED, 5: UI.AMBER if ending else UI.MUTED}, "tap": func(): UI.main.open("player", {"pid": pid})}))
+			{"size": 18, "alt": i % 2 == 0, "pad": 3, "sep": 4, "cols": {2: UI.MUTED, 5: UI.AMBER if ending else UI.MUTED}, "tap": func(): UI.main.open("player", {"pid": pid})}))

@@ -93,7 +93,7 @@ func _design(row: Control, c: Dictionary):
 	var kt = _kit(c)
 	v.add_child(UI.caps("%s kit · pattern" % G.OPS.KIT_NAMES[WHICH[which]], 15, UI.accent))
 	var g = GridContainer.new()
-	g.columns = 3
+	g.columns = 2
 	g.add_theme_constant_override("h_separation", 6)
 	g.add_theme_constant_override("v_separation", 6)
 	for i in SHIRT.PATTERNS.size():

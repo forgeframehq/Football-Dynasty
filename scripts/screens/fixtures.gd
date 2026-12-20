@@ -213,7 +213,7 @@ func _rounds(v: VBoxContainer, side: VBoxContainer):
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var ml = UI.lbl("%s · ROUND %d OF %d · CHANGE LEAGUE" % [s.leagues[lg].name.to_upper(), rd, maxr], 17, UI.TEXT, "disp")
 	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ml.clip_text = true
+	UI.fit(ml, 0.72, UI.short_form(ml.text))
 	mid.add_child(ml)
 	var on_pick = func(i):
 		lg = i

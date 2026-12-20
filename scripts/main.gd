@@ -54,6 +54,7 @@ const RAIL = [["inbox", "mail"], ["home", "house"], ["club", ""], ["manager", "u
 const RAIL_W = 84
 var hole := Vector2(-1, -1)   # top and bottom of the camera cut-out on the left edge, in rail units (-1 = none known)
 var hole_x := Vector2(-1, -1) # left and right of that cut-out, in viewport units
+var pad := Vector2.ZERO     # the band along every edge kept clear of text and buttons (rounded corners)
 var notch_l := 0            # width of the camera cut-out strip on the left, in viewport units
 const TOP_H = 70
 const NATIONS = ["England", "Spain", "Italy", "Germany", "France"]
@@ -63,6 +64,7 @@ var rail: PanelContainer
 var topbar: PanelContainer
 var safe: MarginContainer
 var overlay: Control
+var gpad: Control = null     # game controller focus and highlight (scripts/pad.gd)
 var glow: TextureRect
 var bg: ColorRect
 var stack: Array = []
@@ -100,7 +102,7 @@ func _ready():
 		return
 	_build()
 	root("menu")
-	if ("--shots" in ua or "--uitest" in ua or "--audit" in ua) and not ("--intro" in ua):
+	if ("--shots" in ua or "--uitest" in ua or "--audit" in ua or "--padtest" in ua) and not ("--intro" in ua):
 		UI.music(true)
 	elif not _play_intro():
 		UI.music(true)
@@ -113,6 +115,9 @@ func _ready():
 		return
 	if "--shots" in ua:
 		dev = load("res://dev/shots.gd").new()
+		dev.run(self)
+	if "--padtest" in ua:
+		dev = load("res://dev/padtest.gd").new()
 		dev.run(self)
 
 
@@ -324,6 +329,8 @@ func _build():
 	add_child(overlay)
 	_safe_area()
 	get_viewport().size_changed.connect(_safe_area)
+	gpad = preload("res://scripts/pad.gd").new()
+	add_child(gpad)
 
 
 func _safe_area():
@@ -361,10 +368,14 @@ func _safe_area():
 			_dev_hole()
 	# with the rail showing, its background runs under the camera cut-out and only the icons stay clear of it
 	notch_l = int(l)
+	# rounded corners and curved glass hide more than Android's safe area admits: buttons and text keep about 3% clear
+	# of every edge, backgrounds still run edge to edge (lesson from Cricket Boss)
+	var vs = get_viewport().get_visible_rect().size
+	pad = Vector2(roundf(vs.x * 0.03), roundf(vs.y * 0.025))
 	_apply_left()
-	safe.add_theme_constant_override("margin_right", int(r))
-	safe.add_theme_constant_override("margin_top", int(t))
-	safe.add_theme_constant_override("margin_bottom", int(b))
+	safe.add_theme_constant_override("margin_right", int(max(r, pad.x)))
+	safe.add_theme_constant_override("margin_top", int(max(t, pad.y)))
+	safe.add_theme_constant_override("margin_bottom", int(max(b, pad.y)))
 
 
 func rail_wide() -> bool:
@@ -381,7 +392,8 @@ func left_inset() -> int:
 	# FM Mobile style: the content block is centred with the same margin both sides, wide enough to clear the camera
 	var edge = notch_l if rail_wide() else (int(hole_x.y) if hole_x.y > 0 else 0)
 	# two thirds of the strip: the camera itself is narrower than the strip Android reports, and panels pad their text
-	return int(edge * 0.66) if edge > 0 else 0
+	# text sits about 16 px inside its panel: the panel edge may run under the camera strip, the text clears the hole
+	return max(edge - 14 if edge > 0 else 0, int(pad.x))
 
 
 func _dev_hole():
@@ -447,7 +459,8 @@ func exit_prompt():
 
 func _notification(what):
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		back()
+		if gpad == null or gpad.android_back():
+			back()
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if G.active and (stack.size() == 0 or stack[-1].sname != "match") and G.settings.get("autosave", true):
 			G.save_game()
@@ -727,9 +740,13 @@ func _build_top():
 	var tv = UI.vb(-4)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tv.add_child(UI.lbl_fill(t_title.to_upper() if t_title != "" else c.name.to_upper(), 30, UI.TEXT, "xbold"))
+	# the title keeps some width of its own: tabs and chips beside it shrink first
+	tv.custom_minimum_size = Vector2(190, 0)
+	var ttl = t_title.to_upper() if t_title != "" else c.name.to_upper()
+	tv.add_child(UI.fit(UI.lbl_fill(ttl, 30, UI.TEXT, "xbold"), 0.7, UI.cshort(c.name).to_upper() if t_title == "" else "", false))
 	var sub = t_sub if t_sub != "" else c.name
-	tv.add_child(UI.lbl_fill(sub, 18, UI.MUTED))
+	var parts = sub.split(" · ")
+	tv.add_child(UI.fit(UI.lbl_fill(sub, 18, UI.MUTED), 0.78, " · ".join(parts.slice(0, 2)) if parts.size() > 2 else "", false))
 	h.add_child(tv)
 	if t_right != null and is_instance_valid(t_right):
 		if t_right.get_parent() != null:
@@ -780,6 +797,7 @@ func _build_top():
 				if pressing:
 					pressing = false
 					_continue(false))
+	UI.pad_accept(cb, func(): _continue(false))
 	if st.label == "Match day":
 		var pt = cb.create_tween().set_loops()
 		pt.tween_property(cb, "modulate", Color(1.25, 1.25, 1.25), 0.7).set_trans(Tween.TRANS_SINE)
@@ -1144,6 +1162,7 @@ func open_menu(key: String):
 	p.offset_left = left
 	p.offset_right = left + min(380.0 * cols.size() + 12, size.x - left - 60)
 	p.offset_top = safe.get_theme_constant("margin_top")
+	p.offset_bottom = -safe.get_theme_constant("margin_bottom")
 	var v = UI.vb(0)
 	var head = UI.hb(12)
 	head.add_child(UI.badge(G.uc(), 36))

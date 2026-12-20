@@ -332,15 +332,15 @@ func _build_pre():
 	# ---- row C: both line-ups along the bottom
 	var lu = [rep.ulu, rep.olu] if f.h == uid else [rep.olu, rep.ulu]
 	for i in 2:
-		var row = UI.hb(4)
+		var row = UI.hb(3)
 		var hd = UI.vb(-5)
-		hd.custom_minimum_size = Vector2(74, 0)
+		hd.custom_minimum_size = Vector2(52, 0)
 		hd.add_child(UI.lbl(s.clubs[lu[i].club].short, 17, UI.accent.lightened(0.3) if i == us else UI.TEXT, "disp"))
 		hd.add_child(UI.lbl(str(lu[i].formation), 13, UI.MUTED))
 		row.add_child(hd)
 		for k in 11:
 			var pid = lu[i].xi[k]
-			var chp = UI.panel(Color(1, 1, 1, 0.05), 8, 6, 2)
+			var chp = UI.panel(Color(1, 1, 1, 0.05), 8, 3, 2)
 			chp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			chp.clip_contents = true
 			var cvv = UI.vb(-5)
@@ -351,7 +351,7 @@ func _build_pre():
 				t1.add_child(UI.lbl(str(s.players[pid].ovr), 13, UI.ovr_color(s.players[pid].ovr), "disp"))
 			cvv.add_child(t1)
 			var nl = UI.lbl(str(s.players[pid].ln if s.players[pid].get("cn", "") == "" else s.players[pid].cn) if pid >= 0 else "—", 15, UI.TEXT, "semi")
-			nl.clip_text = true
+			UI.fit(nl, 0.72, UI.short_form(nl.text))
 			cvv.add_child(nl)
 			chp.add_child(cvv)
 			row.add_child(chp)
@@ -393,7 +393,7 @@ func _side(c: Dictionary) -> Control:
 	v.add_child(UI.center(UI.badge(c, 74)))
 	var l = UI.lbl(c.name.to_upper(), 22, UI.TEXT, "disp")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.clip_text = true
+	UI.fit(l, 0.72, UI.short_form(l.text))
 	v.add_child(l)
 	var ps = UI.caps("%s · %d pts" % [G.LG.ordinal(G.LG.position(c.id)), c.t.pts], 14, UI.MUTED)
 	ps.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -864,9 +864,8 @@ func _show_ht():
 		l1.custom_minimum_size = Vector2(50, 0)
 		rh.add_child(l1)
 		var l2 = UI.caps(r[0], 14, UI.MUTED)
-		l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rh.add_child(l2)
+		rh.add_child(UI.fill(l2, {"Expected goals": "xG", "Yellow cards": "Yellows", "Possession": "Poss."}.get(r[0], "").to_upper()))
 		var l3 = UI.lbl(r[2], 19, UI.TEXT, "disp")
 		l3.custom_minimum_size = Vector2(50, 0)
 		l3.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1458,7 +1457,7 @@ func _show_ft():
 		col = UI.RED
 	# ---- result
 	var p1 = UI.panel(UI.CARD, 16, 14, 10, Color(col, 0.5))
-	p1.custom_minimum_size = Vector2(330, 0)
+	p1.custom_minimum_size = Vector2(300, 0)
 	var v1 = UI.vb(4)
 	v1.add_child(UI.lbl(res, 40, col, "xbold"))
 	v1.add_child(UI.with_emblem(UI.fx_tex(f), UI.lbl_fill(G.fx_caption(f), 15, UI.MUTED), 30))
@@ -1537,9 +1536,8 @@ func _show_ft():
 		l1.custom_minimum_size = Vector2(44, 0)
 		rh.add_child(l1)
 		var l2 = UI.caps(r[0], 14, UI.MUTED)
-		l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rh.add_child(l2)
+		rh.add_child(UI.fill(l2, {"Expected goals": "xG", "Yellow cards": "Yellows", "Possession": "Poss."}.get(r[0], "").to_upper()))
 		var l3 = UI.lbl(r[2], 18, UI.TEXT, "disp")
 		l3.custom_minimum_size = Vector2(44, 0)
 		l3.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1550,7 +1548,7 @@ func _show_ft():
 	main_row.add_child(p2)
 	# ---- ratings
 	var p3 = UI.panel(UI.CARD, 16, 14, 10, UI.LINE)
-	p3.custom_minimum_size = Vector2(400, 0)
+	p3.custom_minimum_size = Vector2(360, 0)
 	var v3 = UI.vb(2)
 	v3.add_child(UI.caps("Your players", 14, UI.DIM))
 	var list = []

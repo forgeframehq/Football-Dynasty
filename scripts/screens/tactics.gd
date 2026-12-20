@@ -97,6 +97,7 @@ func build():
 		t.mouse_filter = Control.MOUSE_FILTER_STOP
 		var idx = i
 		t.gui_input.connect(func(e): _token_input(e, t, idx))
+		UI.pad_accept(t, func(): _tap("xi", idx))
 		pitch.add_child(t)
 		tokens.append(t)
 	pitch.resized.connect(_place)
@@ -170,8 +171,7 @@ func _verdict(c: Dictionary):
 	h.add_child(UI.caps("v %s" % G.s.clubs[oid].short, 14, UI.MUTED))
 	h.add_child(UI.lbl(rep.verdict, 17, rep.col, "bold"))
 	var wl = UI.lbl_fill(why, 15, UI.MUTED)
-	wl.clip_text = true
-	wl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UI.fit(wl, 0.72, UI.short_form(wl.text))
 	h.add_child(wl)
 	h.add_child(UI.caps("they play %s" % rep.style, 14, UI.AMBER if rep.changed else UI.DIM))
 	p.add_child(h)
@@ -181,8 +181,7 @@ func _verdict(c: Dictionary):
 func _head(v: Control, text: String, right := ""):
 	var hp = UI.panel(Color(UI.accent, 0.22), 8, 12, 2)
 	var hh = UI.hb(8)
-	hh.add_child(UI.caps(text, 17, UI.TEXT))
-	hh.add_child(UI.sp())
+	hh.add_child(UI.fill(UI.caps(text, 17, UI.TEXT)))
 	if right != "":
 		hh.add_child(UI.caps(right, 15, UI.accent))
 	hp.add_child(hh)
@@ -295,8 +294,7 @@ func _row(p: Dictionary, kind: String, slot: int, c: Dictionary) -> Control:
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(dot)
 	var nm = UI.lbl(G.pname(p), 17, UI.TEXT if G.available(p) else UI.DIM, "semi")
-	nm.clip_text = true
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UI.fit(nm, 0.72, UI.short_form(nm.text))
 	nm.custom_minimum_size = Vector2(60, 0)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nm.size_flags_stretch_ratio = 1.3
@@ -308,7 +306,7 @@ func _row(p: Dictionary, kind: String, slot: int, c: Dictionary) -> Control:
 	elif typeof(al) == TYPE_STRING and al != "":
 		alt += " / " + al
 	var state = "injured" if p.inj > 0 else ("suspended" if p.susp > 0 else "%d%%" % int(p.cond))
-	var info = UI.lbl_fill("%s · %s" % [state, alt], 14, UI.RED if not G.available(p) else UI.MUTED)
+	var info = UI.fit(UI.lbl_fill("%s · %s" % [state, alt], 14, UI.RED if not G.available(p) else UI.MUTED), 0.9, "%s · %s" % [state, p.pos], false)
 	info.size_flags_stretch_ratio = 1.0
 	h.add_child(info)
 	var av = G.TC.arrow(p)
@@ -326,6 +324,7 @@ func _row(p: Dictionary, kind: String, slot: int, c: Dictionary) -> Control:
 	r.add_child(h)
 	r.mouse_filter = Control.MOUSE_FILTER_PASS
 	r.gui_input.connect(func(e): _row_input(e, kind, key, G.pname(p)))
+	UI.pad_accept(r, func(): _tap(kind, key))
 	return r
 
 
@@ -710,7 +709,7 @@ func _opt(v: Control, c: Dictionary, o: Array):
 	tv.custom_minimum_size = Vector2(232, 0)
 	tv.add_child(UI.lbl(o[1], 17, UI.TEXT, "semi"))
 	var dl = UI.lbl(o[3], 12, UI.DIM)
-	dl.clip_text = true
+	UI.fit(dl, 0.72, UI.short_form(dl.text))
 	tv.add_child(dl)
 	r.add_child(tv)
 	var sg = UI.seg(o[2], cur, func(i):
@@ -732,7 +731,7 @@ func _playstyle(v: Control, c: Dictionary):
 		var tl = UI.panel(Color(1, 1, 1, 0.04), 10, 10, 4)
 		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var th = UI.hb(6)
-		th.add_child(UI.lbl_fill(it[0], 14, UI.MUTED))
+		th.add_child(UI.fit(UI.lbl_fill(it[0], 14, UI.MUTED), 0.9, it[0].split(" ")[-1].capitalize(), false))
 		th.add_child(UI.lbl(it[1], 22, it[2], "disp"))
 		tl.add_child(th)
 		top.add_child(tl)
@@ -795,8 +794,7 @@ func _pins(v: Control, c: Dictionary, kind: String):
 	G.TC.pins_valid(c)
 	var used = G.TC.pin_count(c, kind)
 	var hh = UI.hb(8)
-	hh.add_child(UI.caps("Individual instructions · %d of 2" % used, 14, UI.accent))
-	hh.add_child(UI.sp())
+	hh.add_child(UI.fill(UI.caps("Individual instructions · %d of 2" % used, 14, UI.accent)))
 	v.add_child(UI.divider())
 	v.add_child(hh)
 	var row = UI.hb(6)
@@ -934,8 +932,7 @@ func _links(v: Control, c: Dictionary):
 	for l in G.TC.user_links(c):
 		act[l.id] = l
 	var hh = UI.hb(8)
-	hh.add_child(UI.caps("Your link-up plays · %d of %d" % [u.links.size(), slots], 15, UI.accent))
-	hh.add_child(UI.sp())
+	hh.add_child(UI.fill(UI.caps("Your link-up plays · %d of %d" % [u.links.size(), slots], 15, UI.accent)))
 	hh.add_child(UI.caps("%d goals from link-ups" % int(u.get("link_goals", 0)), 13, UI.DIM))
 	v.add_child(hh)
 	var st = G.TC.style_of(c)

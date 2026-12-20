@@ -42,7 +42,7 @@ func build():
 		return
 	if sel < 0 or not (sel in u.jobs):
 		sel = u.jobs[0]
-	var w = [28, 0, 150, -40, -40, -74]
+	var w = [28, 0, 120, -38, -36, -66]
 	v.add_child(UI.trow(["", "Club", "League", "Pos", "Rep", "Budget"], w, {"head": true}))
 	for i in u.jobs.size():
 		var c = s.clubs[u.jobs[i]]

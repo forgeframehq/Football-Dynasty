@@ -13,6 +13,63 @@ env:
   GODOT_BASE: https://github.com/godotengine/godot/releases/download/4.7.2-stable
 
 jobs:
+  fit:
+    # the fit check: the screenshot walk at 14 phone and tablet shapes, every screen audited for clipped or squeezed
+    # text, boxes pushed off the screen and text under the camera or in the rounded corners (dev/layout_check.sh).
+    # The findings go on the "fit-report" release (fit-<shape>.txt) so they can be read from a phone or a Claude session.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shape: [small_16x9, phone_16x9, phone_18x9, phone_19x9, iphone_19x9, phone_20x9, phone_20x9_qhd, phone_21x9,
+                fold_cover_23x9, tablet_16x10, tablet_4x3, fold_open_5x4, small_16x9_xl, phone_21x9_xl]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-bin
+          key: godot-${{ env.GODOT_VERSION }}-linux-v1
+
+      - name: Download Godot
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot-bin && cd ~/godot-bin
+          curl -fsSL -o godot.zip "$GODOT_BASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+          mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot
+
+      - name: Install xvfb and Mesa
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+          chmod +x ~/godot-bin/godot
+
+      - name: Import project
+        run: timeout 600 ~/godot-bin/godot --headless --path . --import || true
+
+      - name: Screenshot walk and layout audit
+        env:
+          GODOT: /home/runner/godot-bin/godot
+          OUT: /tmp/layout
+          JOBS: 1
+        run: bash dev/layout_check.sh ${{ matrix.shape }}
+
+      - name: Publish the findings
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=/tmp/fit-${{ matrix.shape }}.txt
+          { cat /tmp/layout/${{ matrix.shape }}.summary 2>/dev/null || echo "${{ matrix.shape }}: no result"; \
+            grep -h "SCRIPT ERROR" -A2 /tmp/layout/${{ matrix.shape }}.log 2>/dev/null | head -20; \
+            cat /tmp/layout/${{ matrix.shape }}/layout.txt 2>/dev/null; } > $f
+          gh release view fit-report >/dev/null 2>&1 || gh release create fit-report --prerelease --title "Fit check" --notes "Layout audit of the latest build at 14 screen shapes."
+          gh release upload fit-report $f --clobber
+
   apk:
     runs-on: ubuntu-latest
     steps:

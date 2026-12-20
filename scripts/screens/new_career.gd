@@ -371,8 +371,7 @@ func _picker():
 			tv.add_child(UI.center(UI.badge({"c1": c.c1, "c2": c.c2, "short": c.short, "id": ci, "name": c.name}, 62)))
 			var l = UI.lbl(c.name, 19, UI.TEXT, "semi")
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.clip_text = true
-			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			UI.fit(l, 0.72, UI.short_form(l.text))
 			tv.add_child(l)
 			var st = UI.stars(_inf(ci).rep, 14)
 			st.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -871,8 +870,7 @@ func _manager():
 	v = b[1]
 	var left = _left()
 	var sh = UI.hb(8)
-	sh.add_child(UI.caps("Coaching style", 20, UI.GOLD))
-	sh.add_child(UI.sp())
+	sh.add_child(UI.fill(UI.caps("Coaching style", 20, UI.GOLD)))
 	sh.add_child(UI.caps("%d point%s left" % [left, "" if left == 1 else "s"], 17, UI.GREEN if left > 0 else UI.DIM))
 	v.add_child(sh)
 	var names = []
@@ -930,7 +928,7 @@ func _manager():
 	sv.add_child(fr2)
 	var nl = UI.lbl((full if full != "" else "Manager").to_upper(), 30, UI.TEXT, "xbold")
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nl.clip_text = true
+	UI.fit(nl, 0.72, UI.short_form(nl.text))
 	sv.add_child(nl)
 	var fh = UI.hb(8)
 	fh.alignment = BoxContainer.ALIGNMENT_CENTER

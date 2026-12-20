@@ -43,7 +43,7 @@ func build():
 				0, 1: list.sort_custom(func(x, y): return x.ovr > y.ovr)
 				2: list.sort_custom(func(x, y): return G.value(x) > G.value(y))
 				3: list.sort_custom(func(x, y): return x.wage > y.wage)
-			_board(h, titles[k], list, func(p): return str(p.ovr) if k < 2 else (G.money(G.value(p)) if k == 2 else G.money(p.wage)), -68 if k >= 2 else -34)
+			_board(h, titles[k], list, func(p): return str(p.ovr) if k < 2 else (G.money(G.value(p)) if k == 2 else G.money(p.wage)), -62 if k >= 2 else -30)
 		return
 	for k in 4:
 		var list = []
@@ -75,5 +75,11 @@ func _board(h: Control, title: String, list: Array, val: Callable, vw: int):
 	for i in min(25, list.size()):
 		var p = list[i]
 		var pid = p.id
-		v.add_child(UI.trow([str(i + 1), G.pname(p), s.clubs[p.club].short, val.call(p)], [20, 0, 40, vw],
-			{"size": 18, "hi": p.club == s.user.club, "alt": i % 2 == 0, "cols": {0: UI.GOLD if i < 3 else UI.DIM, 2: UI.MUTED}, "pad": 3, "tap": func(): UI.main.open("player", {"pid": pid})}))
+		# four boards side by side leave little room on a 16:9 phone: there the club column goes (the name matters more)
+		var cells = [str(i + 1), G.pname(p), s.clubs[p.club].short, val.call(p)]
+		var ws = [22, 0, 40, vw]
+		if UI.main.size.x < 1300:
+			cells.remove_at(2)
+			ws.remove_at(2)
+		v.add_child(UI.trow(cells, ws,
+			{"size": 18, "hi": p.club == s.user.club, "alt": i % 2 == 0, "cols": {0: UI.GOLD if i < 3 else UI.DIM, 2: UI.MUTED if ws.size() == 4 else UI.TEXT}, "pad": 3, "tap": func(): UI.main.open("player", {"pid": pid})}))

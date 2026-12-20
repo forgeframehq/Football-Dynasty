@@ -23,8 +23,7 @@ func build():
 	var on_track = pos <= u.obj.target
 	v.add_child(UI.wrap("Target: %s or better. Now %s, %s." % [G.LG.ordinal(u.obj.target), G.LG.ordinal(pos), "on track" if on_track else "behind target"], 16, UI.GREEN if on_track else UI.AMBER))
 	var ch = UI.hb(8)
-	ch.add_child(UI.caps("Board confidence", 15, UI.MUTED))
-	ch.add_child(UI.sp())
+	ch.add_child(UI.fill(UI.caps("Board confidence", 15, UI.MUTED)))
 	ch.add_child(UI.lbl("%d%%" % int(u.conf), 22, UI.cond_color(u.conf + 20), "disp"))
 	v.add_child(ch)
 	v.add_child(UI.bar(u.conf / 100.0, UI.cond_color(u.conf + 20), 10))
@@ -35,8 +34,7 @@ func build():
 	elif u.conf < 85: mood = "The board is pleased with how things are going."
 	v.add_child(UI.wrap(mood, 16, UI.MUTED))
 	var fh = UI.hb(8)
-	fh.add_child(UI.caps("Supporters", 15, UI.MUTED))
-	fh.add_child(UI.sp())
+	fh.add_child(UI.fill(UI.caps("Supporters", 15, UI.MUTED)))
 	fh.add_child(UI.lbl("%d%%" % int(fans), 22, UI.cond_color(fans + 20), "disp"))
 	v.add_child(fh)
 	v.add_child(UI.bar(fans / 100.0, UI.cond_color(fans + 20), 10))
@@ -67,8 +65,8 @@ func build():
 	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nv.add_child(UI.lbl_fill(u.name, 24, UI.TEXT, "disp"))
 	nv.add_child(UI.lbl_fill("%s · %s · ex %s" % [u.nat, G.OPS.BADGES[u.badge], G.OPS.BACKGROUNDS[u.bg].to_lower()], 15, UI.MUTED))
+	nv.add_child(UI.stars(50.0 + u.rep * 0.4, 16))
 	mh.add_child(nv)
-	mh.add_child(UI.stars(50.0 + u.rep * 0.4, 16))
 	v.add_child(mh)
 	var w = [0, 0, 0, 0, 0, 0]
 	v.add_child(UI.trow(["Games", "Won", "Drawn", "Lost", "Win %", "Rep"], w, {"head": true}))

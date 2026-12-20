@@ -21,7 +21,7 @@ func build():
 	var tabs = UI.seg(["First team", "Youth", "On loan"], tab, func(i):
 		st["sq_tab"] = i
 		refresh(), 18)
-	tabs.custom_minimum_size = Vector2(380, 0)
+	tabs.custom_minimum_size = Vector2(300, 0)
 	body.add_child(UI.topbar(["First Team", "Youth & Reserves", "Loan Watch"][tab], false, tabs))
 	var all = []
 	var loaned = []

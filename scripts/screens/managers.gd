@@ -20,7 +20,7 @@ func build():
 	var b = pane(0, 2)
 	h.add_child(b[0])
 	_rivals(b[1])
-	var d = pane(330, 2)
+	var d = pane(300, 2)
 	h.add_child(d[0])
 	_moves(d[1])
 
@@ -29,8 +29,7 @@ func _hot(v: VBoxContainer):
 	var s = G.s
 	var c = G.uc()
 	var top = UI.hb(6)
-	top.add_child(UI.caps("Hot seat", 16, UI.accent))
-	top.add_child(UI.sp())
+	top.add_child(UI.fill(UI.caps("Hot seat", 16, UI.accent)))
 	var sg = UI.seg([s.leagues[c.lg].short if s.leagues[c.lg].has("short") else "League", "Everywhere"], 1 if all_lg else 0, func(i):
 		all_lg = i == 1
 		refresh(), 13, 4)
@@ -38,7 +37,7 @@ func _hot(v: VBoxContainer):
 	top.add_child(sg)
 	v.add_child(top)
 	var hs = G.MG.hot_seat(-1 if all_lg else c.lg)
-	v.add_child(UI.trow(["Manager", "Pos", "Pressure"], [0, -40, 96], {"head": true, "size": 16, "pad": 1}))
+	v.add_child(UI.trow(["Manager", "Pos", "Pressure"], [0, -36, 64], {"head": true, "size": 16, "pad": 1}))
 	if hs.is_empty():
 		v.add_child(UI.wrap("Nobody is under real pressure yet. It builds once a few matches are played.", 16, UI.DIM))
 	for it in hs.slice(0, 15):
@@ -54,7 +53,7 @@ func _hot(v: VBoxContainer):
 		nm.add_child(tv)
 		var p = float(it[1])
 		var col = UI.RED if p > 0.6 else (UI.AMBER if p > 0.35 else UI.MUTED)
-		v.add_child(UI.trow([nm, G.LG.ordinal(G.LG.position(cid)), UI.bar(p, col, 8)], [0, -40, 96], {"size": 16, "pad": 2, "tap": func(): UI.main.open("clubview", {"cid": cid})}))
+		v.add_child(UI.trow([nm, G.LG.ordinal(G.LG.position(cid)), UI.bar(p, col, 8)], [0, -36, 64], {"size": 16, "pad": 2, "tap": func(): UI.main.open("clubview", {"cid": cid})}))
 
 
 func _rivals(v: VBoxContainer):
@@ -67,7 +66,7 @@ func _rivals(v: VBoxContainer):
 		if games > 0 or float(m.feud) >= 15:
 			list.append([cid, m, games])
 	list.sort_custom(func(x, y): return float(x[1].feud) * 2 + x[2] > float(y[1].feud) * 2 + y[2])
-	v.add_child(UI.trow(["Manager", "W-D-L", "Feeling"], [0, -64, -96], {"head": true, "size": 16, "pad": 1}))
+	v.add_child(UI.trow(["Manager", "W-D-L", "Feeling"], [0, -56, -80], {"head": true, "size": 16, "pad": 1}))
 	if list.is_empty():
 		v.add_child(UI.wrap("Play a few matches. Heavy wins, derbies and what you say in press conferences and online decide who holds a grudge.", 16, UI.DIM))
 	for it in list.slice(0, 15):
@@ -79,11 +78,11 @@ func _rivals(v: VBoxContainer):
 		var tv = UI.vb(-5)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.add_child(UI.lbl_fill(G.MG.nm(m), 16, UI.TEXT, "semi"))
-		tv.add_child(UI.lbl_fill("%s · %d · since %d" % [s.clubs[cid].short, G.MG.age(m), int(m.since)], 14, UI.DIM))
+		tv.add_child(UI.fit(UI.lbl_fill("%s · %d · since %d" % [s.clubs[cid].short, G.MG.age(m), int(m.since)], 14, UI.DIM), 0.72, "%s · %d" % [s.clubs[cid].short, G.MG.age(m)], false))
 		nm.add_child(tv)
 		var f = float(m.feud)
 		# his record against you, turned round to yours
-		v.add_child(UI.trow([nm, "%d-%d-%d" % [int(m.vs[2]), int(m.vs[1]), int(m.vs[0])], G.MG.feud_word(f)], [0, -64, -96],
+		v.add_child(UI.trow([nm, "%d-%d-%d" % [int(m.vs[2]), int(m.vs[1]), int(m.vs[0])], G.MG.feud_word(f)], [0, -56, -80],
 			{"size": 16, "pad": 2, "cols": {2: UI.RED if f >= 50 else (UI.AMBER if f >= 25 else UI.GREEN)}}))
 
 

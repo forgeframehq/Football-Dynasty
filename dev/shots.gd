@@ -4,6 +4,181 @@ extends RefCounted
 
 var main
 var n := 0
+var inner := Rect2()
+var out_dir := "/tmp/shots"   # out=<dir>
+var problems: Array = []
+
+
+# ---------------------------------------------------------------- layout audit
+# Every visible text on screen must show in full: no ellipsis, no letters cut by its own box or by a clipping parent,
+# nothing off the glass or under the camera cut-out. Run at several phone shapes before an APK ships (dev/layout_check.sh).
+
+func audit(root: Node) -> Array:
+	var out = []
+	var vp = root.get_viewport().get_visible_rect()
+	var hole = Rect2()
+	if "notch_l" in root and root.notch_l > 0:
+		# the camera itself: a long notch covers the whole strip, a punch hole only its own box
+		if root.rail_wide() or root.hole.x < 0:
+			hole = Rect2(0, 0, root.notch_l, vp.size.y)
+		else:
+			hole = Rect2(root.hole_x.x, root.hole.x, root.hole_x.y - root.hole_x.x, root.hole.y - root.hole.x)
+	inner = vp
+	if "pad" in root:
+		# text and buttons keep clear of the curved edges and rounded corners (3% in from every side)
+		inner = vp.grow_individual(-root.pad.x * 0.9, -root.pad.y * 0.9, -root.pad.x * 0.9, -root.pad.y * 0.9)
+	_walk(root, vp, hole, out)
+	return out
+
+
+func _widest(n: Node, depth: int):
+	# dev: the chain of widest children inside an over-wide box, to find what forces the width
+	if depth > 14 or not (n is Control):
+		return
+	var line = "      ".repeat(1) + "  ".repeat(depth) + "%s min=%d %s" % [n.get_class(), n.get_combined_minimum_size().x, ("\"" + n.text.substr(0, 30) + "\"") if n is Label else ""]
+	if n is BoxContainer:
+		line += " kids=%d" % n.get_child_count()
+	print("   W", line)
+	var best = null
+	var bw = -1.0
+	for c in n.get_children():
+		if c is Control and c.visible and c.get_combined_minimum_size().x > bw:
+			bw = c.get_combined_minimum_size().x
+			best = c
+	if n is HBoxContainer:
+		for c in n.get_children():
+			if c is Control and c.visible:
+				print("   W", "  ".repeat(depth + 4), "| ", c.get_class(), " min=", int(c.get_combined_minimum_size().x), " ", _desc(c).substr(0, 24))
+	if best != null:
+		_widest(best, depth + 1)
+
+
+func _desc(n: Node) -> String:
+	# a name for a box: the first text inside it
+	if n is Label and n.text.strip_edges() != "":
+		return n.text.replace("\n", " ").substr(0, 40)
+	for c in n.get_children():
+		var d = _desc(c)
+		if d != "":
+			return d
+	return ""
+
+
+func _view_box(n: Control, vp: Rect2) -> Array:
+	# the box n has to fit in: the nearest clipping parent or scroll box (if it doesn't scroll sideways), else the glass
+	var p = n.get_parent()
+	while p != null and p is Control:
+		if p is ScrollContainer:
+			if p.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+				return [null, "scroll"]
+			if p.size.x < 2:
+				return [null, "scroll"]      # a page not laid out yet (mid-swipe): nothing on it shows
+			return [p.get_global_rect(), "its scroll box"]
+		if p.clip_contents:
+			return [p.get_global_rect(), "its panel"]
+		p = p.get_parent()
+	return [vp, "the screen"]
+
+
+func _walk(n: Node, vp: Rect2, hole: Rect2, out: Array):
+	if n is CanvasItem and not n.is_visible_in_tree():
+		return
+	if n.is_queued_for_deletion():
+		return
+	if n.has_meta("may_overflow"):
+		return
+	if n is Control and n.size.x > 2 and n.size.y > 2:
+		# wholly outside its clipping parent (another page of a swipe pager, a list scrolled away): nothing of it shows
+		var p = n.get_parent()
+		while p != null and p is Control:
+			if p.clip_contents:
+				if not p.get_global_rect().grow(-1).intersects(n.get_global_rect()):
+					return
+				break
+			p = p.get_parent()
+	if n is Label and n.text.strip_edges() != "" and n.modulate.a > 0.05:
+		_check_label(n, vp, hole, out)
+	elif n is Control and n.get_parent() is Container and n.size.x > 2 and n.modulate.a > 0.05:
+		# a box laid out by a container that is wider than the room it has: pushed past the edge of the screen or its
+		# panel (what hid the auction pool's side panel on a 20:9 phone)
+		var r = n.get_global_rect()
+		var vb = _view_box(n, vp)
+		if vb[0] != null:
+			var b: Rect2 = vb[0]
+			var scrolled = vb[1] == "its scroll box" and (r.end.y < b.position.y or r.position.y > b.end.y)
+			if not scrolled and (r.position.x < b.position.x - 2 or r.end.x > b.end.x + 2):
+				out.append("box pushed past %s (%d px): \"%s\" (%s, needs %d of %d)" % [vb[1], max(b.position.x - r.position.x, r.end.x - b.end.x), _desc(n), n.get_class(), n.get_combined_minimum_size().x, b.size.x])
+				if OS.get_environment("AUDITDBG") != "":
+					_widest(n, 0)
+				return
+	for c in n.get_children():
+		_walk(c, vp, hole, out)
+
+
+func _check_label(l: Label, vp: Rect2, hole: Rect2, out: Array):
+	var r = l.get_global_rect()
+	if r.size.x < 2 or r.size.y < 2:
+		return
+	var name = l.text.replace("\n", " ").substr(0, 40)
+	if l.get_theme_font_size("font_size") < 14:
+		out.append("text too small (%d px): \"%s\"" % [l.get_theme_font_size("font_size"), name])
+		return
+	if l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.max_lines_visible > 0 and l.get_line_count() > l.max_lines_visible:
+		out.append("cut off (more than %d lines): \"%s\"" % [l.max_lines_visible, name])
+		return
+	if l.autowrap_mode == TextServer.AUTOWRAP_OFF:
+		var fn = l.get_theme_font("font")
+		var fs = l.get_theme_font_size("font_size")
+		var w = 0.0
+		for line in l.text.split("\n"):
+			w = max(w, fn.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+		w *= l.get_global_transform().get_scale().x      # a scaled panel scales its text too
+		if w > r.size.x + 2 and (l.clip_text or l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING):
+			if OS.get_environment("AUDITDBG") != "":
+				var pp = l.get_parent()
+				var line = "   DBG %s: " % name
+				for sib in pp.get_children():
+					if sib is Control:
+						line += "[%s w=%d min=%d fl=%d] " % [sib.get_class() + ("/" + sib.text.substr(0, 8) if sib is Label else ""), sib.size.x, sib.get_combined_minimum_size().x, sib.size_flags_horizontal]
+				line += " parent w=%d" % pp.size.x
+				print(line)
+			out.append("cut off (%d of %d px): \"%s\"" % [r.size.x, w, name])
+			return
+		# the text drawn may be wider than the box when nothing clips it
+		var al = l.horizontal_alignment
+		var x0 = r.position.x if al == HORIZONTAL_ALIGNMENT_LEFT else (r.end.x - w if al == HORIZONTAL_ALIGNMENT_RIGHT else r.get_center().x - w / 2)
+		r = Rect2(x0, r.position.y, max(w, 1), r.size.y)
+	# clipped by an ancestor (horizontal only: vertical clipping is scrolling)
+	var p = l.get_parent()
+	while p != null and p is Control:
+		if p.clip_contents and not (p is ScrollContainer):
+			var pr = p.get_global_rect()
+			if r.position.x < pr.position.x - 2 or r.end.x > pr.end.x + 2:
+				out.append("cut by its panel: \"%s\"" % name)
+				return
+			if r.end.y < pr.position.y or r.position.y > pr.end.y:
+				return      # clipped out of view
+			r = r.intersection(pr)
+			if r.size.x < 1 or r.size.y < 1:
+				return
+		if p is ScrollContainer:
+			var pr2 = p.get_global_rect()
+			if r.end.y < pr2.position.y or r.position.y > pr2.end.y:
+				return      # scrolled out of view
+			if (r.position.x < pr2.position.x - 2 or r.end.x > pr2.end.x + 2) and p.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED:
+				out.append("cut by its scroll box: \"%s\"" % name)
+				return
+			r = r.intersection(pr2)      # only the part inside the scroll box shows
+			if r.size.x < 1 or r.size.y < 1:
+				return
+			break
+		p = p.get_parent()
+	if r.position.x < vp.position.x - 1 or r.end.x > vp.end.x + 1 or r.end.y > vp.end.y + 1 or r.position.y < vp.position.y - 1:
+		out.append("off screen: \"%s\"" % name)
+	elif r.position.x < inner.position.x or r.end.x > inner.end.x or r.end.y > inner.end.y or r.position.y < inner.position.y:
+		out.append("too close to the edge of the glass: \"%s\"" % name)
+	elif hole.size.x > 0 and r.grow(-2).intersects(hole):
+		out.append("under the camera: \"%s\"" % name)
 
 
 func snap(tag: String, wait := 0.3):
@@ -11,9 +186,23 @@ func snap(tag: String, wait := 0.3):
 		await main.get_tree().process_frame
 	await main.get_tree().create_timer(wait).timeout
 	var img = main.get_viewport().get_texture().get_image()
-	DirAccess.make_dir_recursive_absolute("/tmp/shots")
-	img.save_png("/tmp/shots/%02d_%s.png" % [n, tag])
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	img.save_png(out_dir + "/%02d_%s.png" % [n, tag])
+	var bad = audit(main)
+	print("shot ", n, " ", tag, "  layout problems: ", bad.size())
+	for b in bad:
+		print("   ! ", b)
+		problems.append("%02d_%s: %s" % [n, tag, b])
 	n += 1
+
+
+func finish():
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var lf = FileAccess.open(out_dir + "/layout.txt", FileAccess.WRITE)
+	for pr in problems:
+		lf.store_line(pr)
+	lf.close()
+	main.get_tree().quit()
 
 
 func run(m):
@@ -28,6 +217,11 @@ func run(m):
 			club = int(a.substr(5))
 		if a.begins_with("days="):
 			days = int(a.substr(5))
+		if a.begins_with("out="):
+			out_dir = a.substr(4)
+		if a.begins_with("text="):
+			G.settings["text"] = int(a.substr(5))
+			main.reskin()
 	var want = func(k): return only.is_empty() or k in only
 	if "--intro" in OS.get_cmdline_user_args():
 		await snap("intro_card", 1.2)
@@ -507,19 +701,20 @@ func run(m):
 		G.DL.tick()
 		main.root("nego", {"pid": tp.id, "mode": "buy"})
 		await snap("deal_talks")
-		var sc = main.stack[-1]
-		sc.t.wage = int(sc.t.wage * 0.95)
-		sc.t.bon = 3
-		sc._offer_terms(tp)
-		await snap("deal_counter")
-		var dm = G.DL.demand(dd, sc.t)
-		sc.t.wage = dm.wage
-		sc.t.sign = dm.sign
-		sc.t.agent = dm.agent
-		c.budget = max(c.budget, dd.fee * 2)
-		c.wage_budget += dm.wage * 2
-		sc._offer_terms(tp)
-		await snap("deal_done", 0.8)
+		if main.stack[-1].get("t") is Dictionary and main.stack[-1].t.has("wage"):
+			var sc = main.stack[-1]
+			sc.t.wage = int(sc.t.wage * 0.95)
+			sc.t.bon = 3
+			sc._offer_terms(tp)
+			await snap("deal_counter")
+			var dm = G.DL.demand(dd, sc.t)
+			sc.t.wage = dm.wage
+			sc.t.sign = dm.sign
+			sc.t.agent = dm.agent
+			c.budget = max(c.budget, dd.fee * 2)
+			c.wage_budget += dm.wage * 2
+			sc._offer_terms(tp)
+			await snap("deal_done", 0.8)
 		main.root("inbox")
 		await snap("deal_inbox")
 		main.root("player", {"pid": tp.id})
@@ -708,4 +903,4 @@ func run(m):
 		main.close_sheet()
 		ms._skip()
 		await snap("match_ft")
-	main.get_tree().quit()
+	finish()

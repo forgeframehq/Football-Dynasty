@@ -383,23 +383,166 @@ func on_color(c: Color) -> Color:
 
 # ---------------------------------------------------------------- basic nodes
 
+const TEXT_SIZES = [["Normal", 1.0], ["Large", 1.12], ["Extra large", 1.25]]
+
+
+func ts() -> float:
+	# the player's text size (Settings > Text size)
+	return float(TEXT_SIZES[clampi(int(G.settings.get("text", 0)), 0, TEXT_SIZES.size() - 1)][1])
+
+
+func fs(size) -> int:
+	# a font size for this phone: nothing under 14 (it has to read at arm's length), then the player's text size
+	return int(round(max(float(size), 14.0) * ts()))
+
+
 func lbl(text, size := 24, color := TEXT, font := "body") -> Label:
 	var l = Label.new()
 	l.text = str(text)
 	l.add_theme_font_override("font", fonts[font])
-	l.add_theme_font_size_override("font_size", max(int(size), 14))   # nothing smaller than 14: it has to read on a phone
+	l.add_theme_font_size_override("font_size", fs(size))
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
 
 func lbl_fill(text, size := 24, color := TEXT, font := "body") -> Label:
-	# label that takes the remaining row width and truncates with an ellipsis
+	# label that takes the remaining row width; a long text first shrinks (down to 72%), only then gets an ellipsis
 	var l = lbl(text, size, color, font)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return fit(l, 0.72, short_form(l.text))
+
+
+const CLUB_WORDS = {"Manchester": "Man", "United": "Utd", "Nottingham": "Nott'm", "Wanderers": "Wand.", "Athletic": "Ath.",
+	"Borussia": "", "FC": "", "AFC": "", "CF": "", "SC": "", "AS": "", "RC": "", "OGC": "", "SV": "", "VfB": "", "VfL": "",
+	"TSG": "", "1.": "", "Bayer": "", "04": "", "Olympique": "", "Sporting": "Sp.", "Hotspur": "", "Albion": "",
+	"& Hove": "", "München": "", "Brighton & Hove Albion": "Brighton", "Atlético Madrid": "Atlético",
+	"Borussia Mönchengladbach": "Gladbach", "Eintracht Frankfurt": "Frankfurt", "Olympique de Marseille": "Marseille",
+	"Olympique Lyonnais": "Lyon", "Tottenham Hotspur": "Spurs", "Wolverhampton Wanderers": "Wolves", "Paris Saint-Germain": "PSG"}
+var club_names := {}
+
+
+func cshort(name: String) -> String:
+	# a club name for tight rows: "Manchester United" -> "Man Utd", "Bayer 04 Leverkusen" -> "Leverkusen" ("" if no shorter)
+	if CLUB_WORDS.has(name):
+		return CLUB_WORDS[name]
+	var out = []
+	for w in name.split(" ", false):
+		var r = CLUB_WORDS.get(w, w)
+		if r != "":
+			out.append(r)
+	if out.is_empty():
+		return ""
+	var sh = " ".join(out)
+	return sh if sh.length() < name.length() else ""
+
+
+func is_club(text: String) -> bool:
+	if club_names.is_empty() and G.s.has("clubs"):
+		for c in G.s.clubs:
+			club_names[c.name] = true
+	return club_names.has(text)
+
+
+func short_form(text: String) -> String:
+	# the short form fit() falls back to: a club's short name, else a person's initial and surname
+	if is_club(text):
+		return cshort(text)
+	return abbrev(text)
+
+
+func abbrev(text: String) -> String:
+	# a short form for tight cells: "Torbjørn Sandal" -> "T. Sandal", "Nottingham Forest" -> "N. Forest" ("" if none)
+	var w = text.strip_edges().split(" ", false)
+	if w.size() < 2 or w.size() > 4 or w[0].length() < 3 or w[0].ends_with(".") or text.to_upper() == text:
+		return ""
+	for x in w:
+		# names only: every word starts with a capital (or is a particle like "van", "de") and has no digits
+		if x[0] != x[0].to_upper() and not x in ["van", "de", "da", "dos", "der", "di", "le", "el", "von", "den"]:
+			return ""
+		if x.is_valid_int():
+			return ""
+	return w[0].substr(0, 1) + ". " + " ".join(w.slice(1))
+
+
+func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
+	# make the whole text show in the label's width: shrink the font a little, else use the short form ("T. Sandal",
+	# "Man Utd") if one is given, else shrink further (never under 14), else run onto a second line; an ellipsis only
+	# when even two lines cannot hold it. Calling it again on the same label (lbl_fill already fits) only updates the settings.
+	l.set_meta("fit_least", least)
+	l.set_meta("fit_short", short)
+	l.set_meta("fit_two", two_lines)
+	l.set_meta("fit_w", -1.0)
+	if l.has_meta("fit_on"):
+		return l
+	l.set_meta("fit_on", true)
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var base = l.get_theme_font_size("font_size")
+	l.set_meta("fit_base", base)
+	l.set_meta("fit_full", l.text)
+	var f = func():
+		if not is_instance_valid(l) or l.size.x < 4:
+			return
+		# only when the width really changed: a new font size changes the height, which fires resized again
+		if absf(float(l.get_meta("fit_w", -1.0)) - l.size.x) < 0.5:
+			return
+		l.set_meta("fit_w", l.size.x)
+		var full = str(l.get_meta("fit_full", l.text))
+		if l.text != str(l.get_meta("fit_set", full)):
+			full = l.text      # the text was changed since: fit the new one
+			l.set_meta("fit_full", full)
+		var b = int(l.get_meta("fit_base", base))
+		var lst = float(l.get_meta("fit_least", 0.72))
+		var sh = str(l.get_meta("fit_short", ""))
+		var fn = l.get_theme_font("font")
+		var w = fn.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
+		var want = b
+		var txt = full
+		var lines = 1
+		var room = l.size.x - 3.0
+		if w > room:
+			# a little smaller keeps the full text; much smaller reads worse than the short form at full size
+			var near = max(14, int(b * 0.88))
+			if sh != "" and fn.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, near).x > room:
+				txt = sh
+				w = fn.get_string_size(sh, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
+			var low = max(14, int(b * lst))
+			want = b if w <= room else max(low, int(b * room / w))
+			# names stay on one line (two-line names break a dense row); sentences of three words or more may wrap
+			if w * want / b > room and l.get_meta("fit_two", true) and "\n" not in txt and txt.split(" ", false).size() >= 3:
+				# still too long: two lines, at the largest size where every word fits and the text fills under two lines
+				var longest = 0.0
+				for word in txt.split(" ", false):
+					longest = max(longest, fn.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x)
+				var w_full = fn.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
+				var s2 = int(min(float(b), min(b * room / max(longest, 1.0), b * room * 1.6 / max(w_full, 1.0))))
+				if s2 >= min(14, b):
+					want = s2
+					lines = 2
+		if l.text != txt:
+			l.text = txt
+		l.set_meta("fit_set", txt)
+		var wrap_mode = TextServer.AUTOWRAP_WORD_SMART if lines == 2 else TextServer.AUTOWRAP_OFF
+		if l.autowrap_mode != wrap_mode:
+			l.autowrap_mode = wrap_mode
+			l.max_lines_visible = 2 if lines == 2 else -1
+			# a clipping label keeps a one-line height: the second line would be cut away
+			l.clip_text = lines == 1
+		if l.get_theme_font_size("font_size") != want:
+			l.add_theme_font_size_override("font_size", want)
+		# word wrapping wastes some of each line: if it still needs a third line, step the size down
+		while lines == 2 and want > min(14, b) and l.get_line_count() > 2:
+			want -= 1
+			l.add_theme_font_size_override("font_size", want)
+	l.resized.connect(f)
 	return l
+
+
+func fill(l: Label, short := "") -> Label:
+	# a heading that shares its row: it takes the free width and shrinks (or wraps) instead of pushing the row wider
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return fit(l, 0.75, short)
 
 
 func wrap(text, size := 24, color := TEXT, font := "body") -> Label:
@@ -513,8 +656,23 @@ func tap(c: Control, cb: Callable, stop := false):
 				c.modulate = Color.WHITE
 				if st != null and st.distance_to(e.global_position) < 22:
 					sfx("click", -16.0)
-					cb.call())
+					cb.call()
+		elif e.is_action_pressed("ui_accept") and not e.is_echo():
+			c.accept_event()
+			sfx("click", -16.0)
+			cb.call())
 	c.mouse_exited.connect(func(): c.modulate = Color.WHITE)
+	c.focus_mode = Control.FOCUS_ALL
+
+
+func pad_accept(c: Control, cb: Callable):
+	# a control with its own touch handling (drag and drop): a game controller's A presses it too
+	c.focus_mode = Control.FOCUS_ALL
+	c.gui_input.connect(func(e):
+		if e.is_action_pressed("ui_accept") and not e.is_echo():
+			c.accept_event()
+			sfx("click", -16.0)
+			cb.call())
 
 
 # Sudhi's gold icon set (assets/icons, ChatGPT): used where an icon stands on its own (rail, menu rows); small
@@ -589,6 +747,14 @@ func btn(text: String, cb: Callable, kind := "primary", icon_name := "", height 
 	if icon_name != "":
 		h.add_child(icon(icon_name, 30, fg))
 	var l = lbl(text.to_upper(), 30 if height >= 80 else 24, fg, "disp")
+	# the label takes the button's width and shrinks (or runs onto two lines) rather than widening the screen
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if icon_name == "" else HORIZONTAL_ALIGNMENT_LEFT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# a button that is not stretched by its row still needs some width of its own: up to 84 px of its text
+	var natural = fonts["disp"].get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+	l.custom_minimum_size = Vector2(min(natural + 4, 84), 0)
+	fit(l, 0.7)
 	h.add_child(l)
 	p.add_child(h)
 	tap(p, cb, true)
@@ -818,21 +984,26 @@ func seg(options: Array, sel: int, cb: Callable, size := 22, vpad := 9) -> Panel
 		var on = i == sel
 		var it = panel(accent if on else Color(0, 0, 0, 0), 12 if vpad >= 9 else 8, 8 if vpad >= 9 else 4, vpad)
 		it.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# longer names get more of the bar, so "Talent spotter" is not squeezed as hard as "All"
+		it.size_flags_stretch_ratio = 3.0 + str(options[i]).length()
 		var l = lbl(str(options[i]).to_upper(), size, on_color(accent) if on else MUTED, "disp")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fit(l)
 		it.add_child(l)
 		var idx = i
 		tap(it, func(): cb.call(idx), true)
 		h.add_child(it)
 	p.add_child(h)
+	# a game controller's L1 / R1 step through the first tab bar on screen
+	p.set_meta("seg", [sel, options.size(), cb])
 	return p
 
 
 func section(text: String, right := "") -> HBoxContainer:
 	var h = hb(8)
 	h.set_meta("glue", true)
-	h.add_child(caps(text, 22, MUTED))
-	h.add_child(sp())
+	h.add_child(fill(caps(text, 22, MUTED)))
 	if right != "":
 		h.add_child(caps(right, 20, DIM))
 	return h
@@ -853,10 +1024,15 @@ func stat_tile(label: String, value: String, color := TEXT) -> PanelContainer:
 
 
 func kv(k: String, v: String, vc := TEXT, size := 23) -> HBoxContainer:
+	# the name takes the free width and shrinks or wraps; the value keeps its size (callers read child 2 as the value)
 	var h = hb(8)
-	h.add_child(lbl(k, size, MUTED))
-	h.add_child(sp())
-	h.add_child(lbl(v, size, vc, "semi"))
+	h.add_child(fill(lbl(k, size, MUTED)))
+	var gap = Control.new()
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(gap)
+	var vl = lbl(v, size, vc, "semi")
+	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	h.add_child(vl)
 	return h
 
 
@@ -920,10 +1096,10 @@ func trow(cells: Array, widths: Array, opt := {}) -> PanelContainer:
 		else:
 			var col = opt.get("cols", {}).get(i, MUTED if head else TEXT)
 			var l = lbl(str(c), size - 4 if head else size, col, "semi" if head or (hi and i == opt.get("bold", -1)) else "body")
-			l.clip_text = true
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			if w < 0:
 				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			fit(l, 0.72, short_form(str(c)))
 			node = l
 		if w == 0:
 			node.size_flags_horizontal = Control.SIZE_EXPAND_FILL

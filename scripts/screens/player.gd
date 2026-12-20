@@ -33,6 +33,12 @@ class PosMap extends Control:
 				draw_arc(at, 13, 0, TAU, 24, Color.WHITE, 2.0)
 
 
+func pad_page(d: int):
+	# a game controller's L1 / R1: the same as a swipe
+	page = clampi(page + d, 0, PAGES.size() - 1)
+	refresh()
+
+
 func _input(e: InputEvent):
 	# swipe left and right between the profile pages
 	if not is_visible_in_tree() or UI.main.sheet_node != null or UI.main.menu_node != null:
@@ -73,7 +79,7 @@ func _hrow(cells: Array, col: Color, head := false, hi := false) -> Control:
 		var l = UI.lbl(cells[i], 15 if head else 18, col, "semi" if head else "body")
 		if widths[i] == 0:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			l.clip_text = true
+			UI.fit(l, 0.72, UI.short_form(l.text))
 		else:
 			l.custom_minimum_size = Vector2(widths[i], 0)
 			if i >= 2:
@@ -88,7 +94,7 @@ func _info(k: String, v: String, col := UI.TEXT) -> Control:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var a = UI.lbl(v, 24, col, "bold")
 	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	a.clip_text = true
+	UI.fit(a, 0.72, UI.short_form(a.text))
 	var c = UI.lbl(k, 15, UI.MUTED)
 	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.add_child(a)
@@ -125,7 +131,7 @@ func _page(p: Dictionary, own: bool, free: bool):
 		cv.add_child(big)
 		var nm = UI.lbl((p.ln if p.cn == "" else p.cn).to_upper(), 22, UI.TEXT, "xbold")
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.clip_text = true
+		UI.fit(nm, 0.72, UI.short_form(nm.text))
 		cv.add_child(nm)
 		var ptr = UI.hb(6)
 		ptr.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -155,7 +161,7 @@ func _page(p: Dictionary, own: bool, free: bool):
 		nb.add_child(fl)
 		var nl = UI.lbl(p.nat, 15, UI.MUTED)
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nl.clip_text = true
+		UI.fit(nl, 0.72, UI.short_form(nl.text))
 		nb.add_child(nl)
 		r1.add_child(nb)
 		iv.add_child(r1)

@@ -96,15 +96,14 @@ func _tape_items():
 func _market(v: VBoxContainer):
 	var l = G.OPS.life()
 	var top = UI.hb(6)
-	top.add_child(UI.caps("Market", 18, UI.accent))
-	top.add_child(UI.sp())
+	top.add_child(UI.fill(UI.caps("Market", 18, UI.accent)))
 	var sg = UI.seg(["All", "Mine", "Up", "Down"], filt, func(i):
 		filt = i
 		refresh(), 14, 4)
 	sg.custom_minimum_size = Vector2(196, 0)
 	top.add_child(sg)
 	v.add_child(top)
-	v.add_child(UI.trow(["Company", "7 days", "Price", "Today"], [0, 58, -70, -66], {"head": true, "size": 16, "pad": 1}))
+	v.add_child(UI.trow(["Company", "7 days", "Price", "Today"], [0, 46, -62, -58], {"head": true, "size": 16, "pad": 1}))
 	var idx = range(l.px.size())
 	if filt == 1:
 		idx = idx.filter(func(i): return int(l.shares.get(i, 0)) > 0)
@@ -132,7 +131,7 @@ func _market(v: VBoxContainer):
 		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var chg = _chg_chip(G.OPS.day_change(l, i))
 		var ii = i
-		var r = UI.trow([nm, sp, pl, chg[0]], [0, 58, -70, -66], {"hi": i == sel, "pad": 1, "tap": func():
+		var r = UI.trow([nm, sp, pl, chg[0]], [0, 46, -62, -58], {"hi": i == sel, "pad": 1, "tap": func():
 			sel = ii
 			refresh()})
 		rows[i] = [pl, chg[1], chg[0], sp]
@@ -192,12 +191,11 @@ func _stock(v: VBoxContainer):
 	var n = RANGES[rng_i][1]
 	var hist = l.ph[i].slice(-(n + 1))
 	var rch = float(hist[-1]) / float(hist[0]) - 1.0
-	bar.add_child(UI.lbl("%s over %s" % [pct(rch), ["the week", "the month", "3 months", "6 months", "the year"][rng_i]], 16, UI.GREEN if rch >= 0 else UI.RED, "semi"))
-	bar.add_child(UI.sp())
+	bar.add_child(UI.fill(UI.lbl("%s over %s" % [pct(rch), ["the week", "the month", "3 months", "6 months", "the year"][rng_i]], 16, UI.GREEN if rch >= 0 else UI.RED, "semi"), pct(rch)))
 	var rs = UI.seg(RANGES.map(func(x): return x[0]), rng_i, func(k):
 		rng_i = k
 		refresh(), 14, 4)
-	rs.custom_minimum_size = Vector2(250, 0)
+	rs.custom_minimum_size = Vector2(200, 0)
 	bar.add_child(rs)
 	v.add_child(bar)
 	chart = CHART.new()
@@ -242,10 +240,11 @@ func _stock(v: VBoxContainer):
 	r1.add_child(qs)
 	tv.add_child(r1)
 	var q = _qty(l, i)
-	var r2 = UI.hb(8)
-	var ol = UI.lbl_fill("", 16, UI.MUTED)
+	var ol = UI.wrap("", 16, UI.MUTED)
 	live["order"] = ol
-	r2.add_child(ol)
+	tv.add_child(ol)
+	var r2 = UI.hb(8)
+	r2.add_child(UI.sp())
 	var bb = UI.btn("Buy %s" % G.OPS._n(q), func(): _do(l, i, _qty(l, i)), "primary", "trending-up", 46)
 	bb.custom_minimum_size = Vector2(150, 46)
 	r2.add_child(bb)

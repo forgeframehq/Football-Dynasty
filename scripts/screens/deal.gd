@@ -417,11 +417,10 @@ func _club(v: Control, p: Dictionary):
 		maxv = max(maxv, p.rc * 1.05)
 	var step = max(1000.0, float(G.nice(val / 50.0)))
 	var top = UI.hb(8)
-	top.add_child(UI.caps("Across the table from %s" % c.short, 15, UI.accent))
+	top.add_child(UI.fill(UI.caps("Across the table from %s" % c.short, 15, UI.accent)))
 	var dg = UI.chip("DELEGATE TO ASSISTANT", Color(1, 1, 1, 0.07), UI.MUTED, 13)
 	UI.tap(dg, func(): _delegate(p), true)
 	top.add_child(dg)
-	top.add_child(UI.sp())
 	_pat_bar(top, "Their patience", float(d.pat))
 	v.add_child(top)
 	v.add_child(_srow("Transfer fee", 0.0, maxv, fee, step, _m, func(x): fee = int(x)))
@@ -510,8 +509,7 @@ func _talks(v: Control, p: Dictionary):
 	var head = "Terms for %s" % G.pname(p)
 	if d.mode == "buy":
 		head += " · fee %s agreed · %d days left" % [G.money(d.fee), max(0, d.exp - G.s.day)]
-	top.add_child(UI.caps(head, 15, UI.accent))
-	top.add_child(UI.sp())
+	top.add_child(UI.fill(UI.caps(head, 15, UI.accent)))
 	_pat_bar(top, "Agent's patience", float(d.ppat))
 	v.add_child(top)
 	var wstep = max(50.0, float(G.nice(base / 60.0)))

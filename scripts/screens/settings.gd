@@ -116,7 +116,7 @@ func _soundtrack(row: Control):
 	c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h2.add_child(c2)
 	_head(c1, "Match view")
-	c1.add_child(UI.seg(["Watch", "Key moments", "Text"], int(G.settings.get("view", 1)), func(i):
+	c1.add_child(UI.seg(["Watch", "Highlights", "Text"], int(G.settings.get("view", 1)), func(i):
 		_put("view", i)
 		refresh(), 17, 5))
 	_head(c1, "3D detail")
@@ -160,8 +160,7 @@ func _fill_songs():
 	var tr = UI.songs()
 	var now = UI.now_playing()
 	var h = UI.hb(8)
-	h.add_child(UI.caps("Soundtrack", 16, UI.accent))
-	h.add_child(UI.sp())
+	h.add_child(UI.fill(UI.caps("Soundtrack", 16, UI.accent)))
 	h.add_child(UI.caps("Tap a song to play it  ·  tick = in rotation", 14, UI.DIM))
 	songs_box.add_child(h)
 	if tr.is_empty():
@@ -253,6 +252,14 @@ func _look(row: Control):
 	v.add_child(UI.seg(["1x", "2x", "4x", "Key"], int(G.settings.get("speed", 0)), func(i):
 		_put("speed", i)
 		refresh(), 19, 5))
+	v.add_child(UI.sp(0, 2))
+	_head(v, "Text size")
+	var tsz = []
+	for e in UI.TEXT_SIZES:
+		tsz.append(e[0])
+	v.add_child(UI.seg(tsz, int(G.settings.get("text", 0)), func(i):
+		_put("text", i)
+		UI.main.reskin(), 19, 5))
 
 
 func _show_errors():

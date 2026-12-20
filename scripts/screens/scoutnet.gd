@@ -53,8 +53,7 @@ func _network():
 	h.add_child(a[0])
 	var v = a[1]
 	var top = UI.hb(6)
-	top.add_child(UI.caps("Your scouts · %d of %d" % [G.SN.scouts().size(), G.SN.cap()], 16, UI.accent))
-	top.add_child(UI.sp())
+	top.add_child(UI.fill(UI.caps("Your scouts · %d of %d" % [G.SN.scouts().size(), G.SN.cap()], 16, UI.accent)))
 	var hb = UI.chip("HIRE A SCOUT", UI.accent, UI.on_color(UI.accent), 14)
 	UI.tap(hb, _hire_sheet, true)
 	top.add_child(hb)
@@ -283,8 +282,7 @@ func _reports():
 	h.add_child(a[0])
 	var v = a[1]
 	var top = UI.hb(8)
-	top.add_child(UI.caps("Scout reports", 16, UI.accent))
-	top.add_child(UI.sp())
+	top.add_child(UI.fill(UI.caps("Scout reports", 16, UI.accent)))
 	var ls = UI.seg(G.SN.LINES, r_line, func(i):
 		r_line = i
 		refresh(), 14, 4)
@@ -335,8 +333,7 @@ func _youth():
 	var ac = G.SN.academy()
 	ac.sort_custom(func(x, y): return x.pot > y.pot)
 	var top = UI.hb(6)
-	top.add_child(UI.caps("Your academy · %d of %d" % [ac.size(), G.SN.academy_cap()], 16, UI.accent))
-	top.add_child(UI.sp())
+	top.add_child(UI.fill(UI.caps("Your academy · %d of %d" % [ac.size(), G.SN.academy_cap()], 16, UI.accent)))
 	var hy = G.SF.who("youth")
 	top.add_child(UI.lbl("Head of youth", 14, UI.MUTED))
 	top.add_child(UI.half_stars(G.SF.stars(G.SF.r("youth")), 13, UI.GOLD if hy != null else UI.RED))

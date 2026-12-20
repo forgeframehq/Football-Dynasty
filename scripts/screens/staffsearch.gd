@@ -57,7 +57,7 @@ func build():
 		style_i = i
 		refresh(), 13, 4)
 	ss.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	r2.add_child(ss)
+	r2.add_child(UI.sp())
 	var exc = UI.chip("EX-PLAYERS", Color(UI.GOLD, 0.22) if ex else Color(1, 1, 1, 0.05), UI.GOLD if ex else UI.MUTED, 14)
 	UI.tap(exc, func():
 		ex = not ex
@@ -70,6 +70,8 @@ func build():
 	so.custom_minimum_size = Vector2(250, 0)
 	r2.add_child(so)
 	v.add_child(r2)
+	# the six coaching styles get a row of their own: beside the other filters their names were squeezed
+	v.add_child(ss)
 	# rows
 	var role = JOBS[job][1]
 	var list = []

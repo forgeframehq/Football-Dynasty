@@ -111,7 +111,8 @@ func _cell(dy: int, inm: bool, f, c: Dictionary) -> Control:
 		r.add_child(l)
 		v.add_child(r)
 	elif not kd.is_empty():
-		v.add_child(UI.lbl_fill(kd[0][1], 14, kd[0][2]))
+		var shorts = {"Weekly money": "Money", "Player progress": "Progress", "Window opens": "Window", "Deadline day": "Deadline", "Job market": "Jobs"}
+		v.add_child(UI.fit(UI.lbl_fill(kd[0][1], 14, kd[0][2]), 0.9, shorts.get(kd[0][1], ""), false))
 	p.add_child(v)
 	p.modulate.a = 1.0 if dy >= s.day or f != null else 0.55
 	UI.tap(p, func():

@@ -31,8 +31,9 @@ func build():
 	var lr = UI.panel(UI.CARD2, 12, 12, 8, Color(1, 1, 1, 0.1))
 	var lh = UI.hb(8)
 	lh.add_child(UI.caps("League", 15, UI.MUTED))
-	lh.add_child(UI.sp())
-	lh.add_child(UI.lbl(s.leagues[lg].name, 20, UI.TEXT, "semi"))
+	var ln = UI.fill(UI.lbl(s.leagues[lg].name, 20, UI.TEXT, "semi"))
+	ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lh.add_child(ln)
 	lh.add_child(UI.icon("chevron-right", 20, UI.MUTED))
 	lr.add_child(lh)
 	UI.tap(lr, _pick_league, true)

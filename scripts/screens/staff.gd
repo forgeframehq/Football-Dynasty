@@ -41,8 +41,7 @@ func _card(role: String) -> Control:
 	var pv = UI.vb(0)
 	var top = UI.hb(6)
 	top.add_child(UI.icon(info[2], 16, UI.accent))
-	top.add_child(UI.caps(info[0], 14, UI.accent))
-	top.add_child(UI.sp())
+	top.add_child(UI.fill(UI.caps(info[0], 14, UI.accent)))
 	top.add_child(UI.half_stars(G.SF.stars(G.SF.r(role)), 15, UI.GOLD if p != null else Color(UI.RED, 0.8)))
 	pv.add_child(top)
 	if p == null:
@@ -71,8 +70,7 @@ func _card(role: String) -> Control:
 func _market(v: VBoxContainer):
 	var s = G.s
 	var top = UI.hb(6)
-	top.add_child(UI.caps("Find staff", 16, UI.accent))
-	top.add_child(UI.sp())
+	top.add_child(UI.fill(UI.caps("Find staff", 16, UI.accent)))
 	var sa = UI.chip("SEARCH ALL", UI.accent, UI.on_color(UI.accent), 14)
 	UI.tap(sa, func(): UI.main.open("staffsearch", {"role": role_f}), true)
 	top.add_child(sa)

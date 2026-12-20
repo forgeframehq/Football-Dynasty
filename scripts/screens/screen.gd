@@ -134,10 +134,12 @@ func pane(w := 0.0, sep := 12) -> Array:
 	var s = UI.scroll(v)
 	p.add_child(s)
 	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if w > 0:
-		p.custom_minimum_size = Vector2(w, 0)
-	else:
-		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# a "fixed" width is the width on a typical 20:9 phone beside a stretching pane (taken as 500 wide): the pane
+		# grows and shrinks with the screen in that proportion, down to three quarters of it on a 16:9 phone
+		p.size_flags_stretch_ratio = w / 500.0
+		p.custom_minimum_size = Vector2(round(w * 0.75), 0)
 	return [p, v]
 
 

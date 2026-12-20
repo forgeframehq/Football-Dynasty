@@ -49,8 +49,7 @@ func _card(title: String, right := "", cb = null, hot := false) -> Array:
 	var v = UI.vb(0)
 	var head = UI.panel(Color(1, 1, 1, 0.05), 0, 16, 7)
 	var hh = UI.hb(8)
-	hh.add_child(UI.caps(title, 20, UI.accent if hot else UI.TEXT))
-	hh.add_child(UI.sp())
+	hh.add_child(UI.fill(UI.caps(title, 20, UI.accent if hot else UI.TEXT)))
 	if right != "":
 		hh.add_child(UI.caps(right, 17, UI.MUTED))
 	if cb != null:
@@ -96,7 +95,7 @@ func _next_match(c: Dictionary) -> Control:
 	v.add_child(mh)
 	var wx = G.weather(f)
 	var venue = UI.caps("%s · %s · %s · %s %d°" % [G.fmt_date(f.day), "Home" if f.h == c.id else "Away", hc.stadium if hc.stadium != "" else hc.name, wx.n, int(wx.temp)], 16, UI.BLUE if str(wx.k) not in ["clear", "cloud"] else UI.DIM)
-	venue.clip_text = true
+	UI.fit(venue, 0.72, UI.short_form(venue.text))
 	venue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(venue)
 	return k[0]
@@ -109,8 +108,8 @@ func _side(c: Dictionary) -> Control:
 	v.add_child(UI.center(UI.badge(c, 78)))
 	var l = UI.lbl(c.name.to_upper(), 21, UI.TEXT, "disp")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.clip_text = true
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UI.fit(l, 0.8, UI.cshort(c.name).to_upper())
 	v.add_child(l)
 	var pos = UI.caps("%s · %d pts" % [G.LG.ordinal(G.LG.position(c.id)), c.t.pts], 15, UI.MUTED)
 	pos.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -133,9 +132,9 @@ func _league(c: Dictionary) -> Control:
 		var tc = s.clubs[t[i]]
 		var me = tc.id == c.id
 		var row = UI.panel(Color(UI.accent, 0.14) if me else Color(0, 0, 0, 0), 8, 8, 3)
-		var r = UI.hb(10)
+		var r = UI.hb(6)
 		var pn = UI.lbl(str(i + 1), 20, UI.accent if me else UI.MUTED, "disp")
-		pn.custom_minimum_size = Vector2(26, 0)
+		pn.custom_minimum_size = Vector2(24, 0)
 		r.add_child(pn)
 		r.add_child(UI.badge(tc, 26))
 		r.add_child(UI.lbl_fill(tc.name, 21, UI.TEXT if me else UI.MUTED, "semi" if me else "body"))
@@ -144,11 +143,11 @@ func _league(c: Dictionary) -> Control:
 		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		r.add_child(pl)
 		var gd = UI.lbl("%+d" % (tc.t.gf - tc.t.ga), 19, UI.DIM)
-		gd.custom_minimum_size = Vector2(36, 0)
+		gd.custom_minimum_size = Vector2(32, 0)
 		gd.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		r.add_child(gd)
 		var pts = UI.lbl(str(tc.t.pts), 22, UI.TEXT if me else UI.MUTED, "disp")
-		pts.custom_minimum_size = Vector2(34, 0)
+		pts.custom_minimum_size = Vector2(28, 0)
 		pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		r.add_child(pts)
 		row.add_child(r)
@@ -267,25 +266,25 @@ func _fixtures(c: Dictionary) -> Control:
 		var f = all[i]
 		var home = f.h == c.id
 		var oc = s.clubs[f.a if home else f.h]
-		var r = UI.hb(10)
+		var r = UI.hb(6)
 		var d = UI.caps(G.fmt_date(f.day).substr(4), 17, UI.DIM)
-		d.custom_minimum_size = Vector2(64, 0)
+		d.custom_minimum_size = Vector2(52, 0)
 		r.add_child(d)
 		r.add_child(UI.badge(oc, 26))
 		r.add_child(UI.lbl_fill(oc.name, 21, UI.TEXT if not f.played else UI.MUTED))
 		r.add_child(UI.lbl("H" if home else "A", 19, UI.MUTED, "disp"))
 		var tag = "FR" if f.get("fr", false) else (str(f.comp).to_upper() if f.get("comp", "") != "" else s.leagues[f.lg].short)
 		var tl = UI.lbl(tag, 17, UI.DIM, "cond")
-		tl.custom_minimum_size = Vector2(44, 0)
+		tl.custom_minimum_size = Vector2(32, 0)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		r.add_child(tl)
 		if f.played:
 			var us = f.hg if home else f.ag
 			var them = f.ag if home else f.hg
 			var col = UI.GREEN if us > them else (UI.RED if us < them else UI.MUTED)
-			r.add_child(UI.chip("%d-%d" % [us, them], Color(col, 0.16), col, 19, 54))
+			r.add_child(UI.chip("%d-%d" % [us, them], Color(col, 0.16), col, 19, 48))
 		else:
-			r.add_child(UI.sp(54, 0))
+			r.add_child(UI.sp(48, 0))
 		v.add_child(r)
 	return k[0]
 
@@ -350,7 +349,7 @@ func _news() -> Control:
 	var k = _card("Around the leagues", "", func(): UI.main.root("inbox"))
 	var v = k[1]
 	v.add_theme_constant_override("separation", 4)
-	var shown = min(4, s.news.size())
+	var shown = min(3, s.news.size())
 	for i in shown:
 		var item = s.news[i]
 		var r = UI.hb(10)
@@ -358,12 +357,12 @@ func _news() -> Control:
 		d.custom_minimum_size = Vector2(56, 0)
 		r.add_child(d)
 		var t = UI.wrap(item.text, 17, UI.MUTED)
-		t.max_lines_visible = 2 if shown <= 2 else 1
-		t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		t.max_lines_visible = 2
+		UI.fit(t, 0.82, "", true)
 		r.add_child(t)
 		v.add_child(r)
 	# quiet days: fill the rest of the panel with the newest messages
-	var room = 5 - shown * (2 if shown <= 2 else 1)
+	var room = 5 - shown * 2
 	if room > 0 and not s.inbox.is_empty():
 		if shown > 0:
 			v.add_child(UI.divider())
