@@ -160,7 +160,7 @@ func build():
 	v.add_child(nav)
 	# subject card
 	var cp = UI.panel(UI.CARD, 18, 0, 0, Color(UI.accent, 0.6))
-	cp.custom_minimum_size = Vector2(300, 0)
+	cp.custom_minimum_size = Vector2(260, 0)
 	cp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var cv = UI.vb(0)
 	var hero = UI.panel(Color(UI.accent, 0.12), 0, 16, 18)
