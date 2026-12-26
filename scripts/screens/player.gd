@@ -424,7 +424,7 @@ func _page(p: Dictionary, own: bool, free: bool):
 		for i in range(hist.size() - 1, -1, -1):
 			var r = hist[i]
 			v.add_child(_hrow([G.season_name(r[0]), str(r[1]), str(r[2]), str(r[3]), str(r[4]), "%.2f" % r[5]], UI.TEXT))
-		if p.has("prec") and p.prec[0] > 0:
+		if p.has("prec") and p.prec is Array and p.prec[0] > 0:   # a Dictionary here is a signed pre-contract, not past stats
 			v.add_child(_hrow(["Earlier", "Career to 2026", str(p.prec[0]), str(p.prec[1]), "", ""], UI.MUTED))
 		var cp2 = G.PS.caps(p)
 		if cp2[0] > 0:
