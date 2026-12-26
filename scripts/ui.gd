@@ -585,6 +585,12 @@ func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
 		while lines > 1 and want > min(14, b) and l.get_line_count() > lines:
 			want -= 1
 			l.add_theme_font_size_override("font_size", want)
+		# a wrapping label can report a minimum height of 1 px in a row (it showed blank in the news list): hold the
+		# height of its lines
+		var mh = ceilf((fn.get_height(want) + l.get_theme_constant("line_spacing")) * lines) + 2.0 if lines > 1 else 0.0
+		if absf(float(l.get_meta("fit_minh", 0.0)) - mh) > 0.5:
+			l.set_meta("fit_minh", mh)
+			l.custom_minimum_size.y = mh
 	l.resized.connect(f)
 	return l
 

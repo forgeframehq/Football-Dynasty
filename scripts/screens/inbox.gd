@@ -154,6 +154,8 @@ func build():
 		nav.add_child(_act("Older", "chevron-right", func():
 			sel += 1
 			refresh(), "secondary"))
+	for b in nav.get_children().slice(1):
+		b.custom_minimum_size.x = 0   # Newer + Older at 170 each widened the message pane and pushed the page 3 px off on 16:9
 	v.add_child(UI.sp())
 	v.add_child(nav)
 	# subject card
