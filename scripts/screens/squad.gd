@@ -150,7 +150,10 @@ func trow(p: Dictionary, c: Dictionary, cols: Array, loan: bool) -> Control:
 			"name":
 				var nh = UI.hb(6)
 				nh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				var nl = UI.lbl(G.pname(p), 23, UI.TEXT, "semi")
+				# the name gives way (shrinks, then surname) and at most two tags show, so a busy row never widens the table
+				var nl = UI.lbl_fill(G.pname(p), 23, UI.TEXT, "semi")
+				nl.custom_minimum_size.x = 90
+				UI.fit(nl, 0.8, str(p.ln), false)
 				nh.add_child(nl)
 				if c.get("capt", -1) == p.id:
 					nh.add_child(UI.chip("C", UI.GOLD, Color("0a0e17"), 14))
@@ -170,6 +173,10 @@ func trow(p: Dictionary, c: Dictionary, cols: Array, loan: bool) -> Control:
 					nh.add_child(UI.lbl("at " + G.s.clubs[p.club].name, 17, UI.MUTED))
 				elif p.get("loan", -1) >= 0:
 					nh.add_child(UI.chip("LOAN", Color(UI.BLUE, 0.14), UI.BLUE, 14))
+				for k in range(nh.get_child_count() - 1, 2, -1):
+					var extra = nh.get_child(k)
+					nh.remove_child(extra)
+					extra.queue_free()
 				h.add_child(nh)
 			"age": h.add_child(_cell(str(G.age(p)), w, UI.MUTED))
 			"nat":
