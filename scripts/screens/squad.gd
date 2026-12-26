@@ -131,7 +131,8 @@ func _cell(text: String, w: int, col := UI.TEXT, font := "disp", size := 21) -> 
 	var l = UI.lbl(text, size, col, font)
 	l.custom_minimum_size = Vector2(w, 0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
+	# a long value ("€12.5K") shrinks inside its column instead of widening the row past the screen
+	return UI.fit(l, 0.72, "", false)
 
 
 func trow(p: Dictionary, c: Dictionary, cols: Array, loan: bool) -> Control:
