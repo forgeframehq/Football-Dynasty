@@ -507,6 +507,7 @@ func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
 	var base = l.get_theme_font_size("font_size")
 	l.set_meta("fit_base", base)
 	l.set_meta("fit_full", l.text)
+	l.set_meta("fit_cap", l.max_lines_visible)   # a line limit set before fitting (news headlines) caps the wrapping
 	var f = func():
 		if not is_instance_valid(l) or l.size.x < 4:
 			return
@@ -551,8 +552,9 @@ func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
 				var w_full = fn.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
 				# two lines, or for a long sentence in a narrow column (news, sackings) up to four, before an ellipsis
 				var nwords = txt.split(" ", false).size()
+				var cap = int(l.get_meta("fit_cap", -1)) if int(l.get_meta("fit_cap", -1)) > 1 else 4
 				for n in [2, 3, 4]:
-					if n > 2 and nwords < 4:
+					if (n > 2 and nwords < 4) or n > cap:
 						break
 					var sn = int(min(float(b), min(b * room / max(longest, 1.0), b * room * (n - 0.4) / max(w_full, 1.0))))
 					if sn >= min(14, b):
@@ -576,7 +578,7 @@ func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
 		if l.autowrap_mode != wrap_mode:
 			l.autowrap_mode = wrap_mode
 			# no line cap: the size was chosen for the lines wanted, and one line more beats a cut word
-			l.max_lines_visible = -1
+			l.max_lines_visible = int(l.get_meta("fit_cap", -1))
 			# a clipping label keeps a one-line height: the second line would be cut away
 			l.clip_text = lines == 1
 		if l.get_theme_font_size("font_size") != want:

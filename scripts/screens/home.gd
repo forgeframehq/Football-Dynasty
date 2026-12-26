@@ -361,7 +361,7 @@ func _news() -> Control:
 		d.custom_minimum_size = Vector2(56, 0)
 		r.add_child(d)
 		var t = UI.wrap(item.text, 17, UI.MUTED)
-		t.max_lines_visible = 2
+		t.max_lines_visible = 3
 		UI.fit(t, 0.82, "", true)
 		r.add_child(t)
 		v.add_child(r)
