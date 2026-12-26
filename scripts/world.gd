@@ -239,7 +239,8 @@ static func _club(nm: String, lg_id: int, rep: float, e: Array) -> Dictionary:
 
 static func hidden(p: Dictionary) -> bool:
 	# a generated player nobody at your club knows about yet
-	return p.get("hid", false) and not G.OPS.knows(p) and G.SN.report_for(p.id) == null
+	# free agents and players their club has put up for sale are public
+	return p.get("hid", false) and p.club >= 0 and not p.listed and not G.OPS.knows(p) and G.SN.report_for(p.id) == null
 
 
 # ---------------------------------------------------------------- fixtures and quick results

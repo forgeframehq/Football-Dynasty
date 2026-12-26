@@ -498,6 +498,8 @@ static func sponsor_offers() -> Array:
 
 static func sponsor_call(first := false):
 	# start of a season (or a new job): the offers are in and the manager has to pick one
+	if G.SIMPLE.on():
+		return   # the simple game's assistant signs the balanced deal (simple.gd tick)
 	var old = G.s.user.get("sponsor")
 	var names = []
 	for o in sponsor_offers():

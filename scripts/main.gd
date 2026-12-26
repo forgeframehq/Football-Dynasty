@@ -48,7 +48,14 @@ const SCREENS = {
 	"lists": preload("res://scripts/screens/lists.gd"),
 	"hub": preload("res://scripts/screens/hub.gd"),
 	"search": preload("res://scripts/screens/search.gd"),
+	"s_home": preload("res://scripts/screens/s_home.gd"),
+	"s_team": preload("res://scripts/screens/s_team.gd"),
+	"s_market": preload("res://scripts/screens/s_market.gd"),
+	"s_league": preload("res://scripts/screens/s_league.gd"),
+	"s_new": preload("res://scripts/screens/s_new.gd"),
+	"s_player": preload("res://scripts/screens/s_player.gd"),
 }
+const SM = preload("res://scripts/simple.gd")
 const RAIL_ICON = {"inbox": "mail", "home": "house", "club": "", "manager": "user", "world": "globe", "search": "search", "options": "settings"}
 const RAIL = [["inbox", "mail"], ["home", "house"], ["club", ""], ["manager", "user"], ["world", "globe"], ["search", "search"], ["options", "settings"]]
 const RAIL_W = 84
@@ -96,6 +103,9 @@ func _ready():
 		return
 	if "--lvtest" in ua:
 		load("res://dev/lvtest.gd").run(self)
+		return
+	if "--probe" in ua:
+		load("res://dev/probe_market.gd").run(self)
 		return
 	if "--selftest" in ua:
 		load("res://dev/selftest.gd").run(self)
@@ -476,7 +486,8 @@ func _process(dt):
 
 
 func _mk(sname: String, args: Dictionary) -> Control:
-	var scr = SCREENS[sname].new()
+	# simple mode swaps the big screens for phone-first ones; the name stays, so Back, the rail and the tests still work
+	var scr = SCREENS[SM.screen_for(sname, args)].new()
 	scr.args = args
 	scr.sname = sname
 	return scr
@@ -615,6 +626,10 @@ func _rail_key() -> String:
 		"search": ["search", "transfers", "scouting", "player", "nego", "compare"]}
 	if nm == "search" and stack[0].args.has("grp"):
 		return str(stack[0].args.grp)
+	if SM.on():
+		var sg = {"home": "home", "inbox": "inbox", "squad": "club", "tactics": "club", "player": "search", "nego": "search",
+			"search": "search", "transfers": "search", "table": "world", "fixtures": "world", "settings": "options"}
+		return sg.get(nm, "")
 	if nm == "lists" or nm == "hub" or nm == "settings":
 		return str(stack[0].args.get("grp", "club"))
 	for k in groups:
@@ -624,6 +639,7 @@ func _rail_key() -> String:
 
 
 const RAIL_LABEL = {"inbox": "Inbox", "home": "Home", "club": "Club", "manager": "You", "world": "World", "search": "Market", "options": "Settings"}
+const SIMPLE_GROUPS = [["home", "club"], ["search", "world"], ["inbox"]]
 const RAIL_GROUPS = [["inbox", "home"], ["club", "manager"], ["world", "search"]]   # Settings sits alone at the bottom
 
 
@@ -638,8 +654,9 @@ func _build_rail():
 	var w = rail_w()
 	var pad_l = notch_l if rail_wide() else 0
 	var H = size.y - safe.get_theme_constant("margin_top") - safe.get_theme_constant("margin_bottom")
+	var groups = SIMPLE_GROUPS if SM.on() else RAIL_GROUPS
 	var keys = ["back"]
-	for g in RAIL_GROUPS:
+	for g in groups:
 		keys.append_array(g)
 	keys.append("options")
 	var cell = H / float(keys.size())
@@ -647,7 +664,7 @@ func _build_rail():
 	var can_back = stack.size() > 1 or (stack.size() == 1 and stack[0].sname != "home")
 	var isz = int(clamp(cell * 0.5, 30.0, 40.0))
 	var div_after = ["back"]
-	for g in RAIL_GROUPS:
+	for g in groups:
 		div_after.append(g[-1])
 	for i in keys.size():
 		var key = keys[i]
@@ -705,6 +722,10 @@ func _build_rail():
 
 
 func _rail_tap(key: String):
+	if SM.on():
+		# every rail button goes straight to its screen: no pop-up menus in the simple game
+		root({"home": "home", "inbox": "inbox", "club": "squad", "search": "search", "world": "table", "options": "settings"}[key])
+		return
 	if key == "inbox" or key == "home":
 		root(key)
 		return

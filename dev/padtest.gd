@@ -68,6 +68,8 @@ func run(m):
 	await snap("menu")
 	G.new_game("Pad", 1)
 	G.s.user["tac_set"] = true
+	await _simple()
+	G.settings["simple"] = false
 	main.root("home")
 	await main.get_tree().create_timer(0.4).timeout
 	await press(JOY_BUTTON_DPAD_DOWN)
@@ -156,5 +158,48 @@ func run(m):
 	Input.parse_input_event(t)
 	await main.get_tree().process_frame
 	check(not main.gpad.active, "a touch hides the highlight")
+	G.settings["simple"] = true
 	print("PADTEST %s, %d failed" % ["OK" if fails == 0 else "FAILED", fails])
 	main.get_tree().quit()
+
+
+func _simple():
+	# the simple game (default): every screen reachable and usable with the pad alone
+	G.settings["simple"] = true
+	main.root("home")
+	await main.get_tree().create_timer(0.4).timeout
+	await press(JOY_BUTTON_DPAD_DOWN)
+	check(main.get_viewport().gui_get_focus_owner() != null, "simple home has focus: " + focus_name())
+	main.root("squad")
+	await main.get_tree().create_timer(0.4).timeout
+	await press(JOY_BUTTON_DPAD_DOWN)
+	var fo = main.get_viewport().gui_get_focus_owner()
+	check(fo != null, "simple team has focus: " + focus_name())
+	# walk focus to a player token on the pitch and press A twice: select, then the player card
+	var token = null
+	for i in 40:
+		fo = main.get_viewport().gui_get_focus_owner()
+		if fo != null and main.stack[-1].get("sel") != null and fo.get_parent() is Control and fo.get_parent().get_class() == "Control" and fo is VBoxContainer:
+			token = fo
+			break
+		await press(JOY_BUTTON_DPAD_LEFT)
+	await press(JOY_BUTTON_A)
+	var picked = main.stack[-1].sel >= 0
+	check(picked or main.sheet_node != null, "A on the team screen picks a player or opens something (sel %d)" % main.stack[-1].sel)
+	if main.sheet_node != null:
+		await press(JOY_BUTTON_B)
+	main.root("search")
+	await main.get_tree().create_timer(0.4).timeout
+	await press(JOY_BUTTON_DPAD_DOWN)
+	var t0 = main.stack[-1].tab
+	await press(JOY_BUTTON_RIGHT_SHOULDER)
+	check(main.stack[-1].tab == t0 + 1, "R1 moves to the next market tab (%d -> %d)" % [t0, main.stack[-1].tab])
+	await press(JOY_BUTTON_LEFT_SHOULDER)
+	check(main.stack[-1].tab == t0, "L1 moves the market back")
+	main.root("table")
+	await main.get_tree().create_timer(0.4).timeout
+	await press(JOY_BUTTON_RIGHT_SHOULDER)
+	check(main.stack[-1].tab == 1, "R1 switches League to Your matches")
+	await press(JOY_BUTTON_B)
+	check(top() == "home", "B on a simple screen goes home (on %s)" % top())
+	await snap("simple_home")

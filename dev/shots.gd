@@ -223,6 +223,8 @@ func run(m):
 			G.settings["text"] = int(a.substr(5))
 			main.reskin()
 	var want = func(k): return only.is_empty() or k in only
+	# the walk below is the full manager game; the simple screens have their own blocks (snew, simple)
+	G.settings["simple"] = false
 	if "--intro" in OS.get_cmdline_user_args():
 		await snap("intro_card", 1.2)
 		await snap("intro_film", 4.4)
@@ -297,6 +299,22 @@ func run(m):
 		nc2.refresh()
 		await snap("divs_samerica")
 		main.back()
+	if want.call("snew"):
+		G.settings["simple"] = true
+		main.open("new_career", {"slot": 0})
+		await snap("s_new")
+		var sn = main.stack[-1]
+		sn.lg = 1
+		sn.pick = -1
+		for ci in sn.raw.clubs.size():
+			if int(sn.raw.clubs[ci].lg) == sn.lgs[1]:
+				sn.pick = ci
+				break
+		sn.nm = "Sudhi Longname-Testerson"
+		sn.refresh()
+		await snap("s_new_pick")
+		main.back()
+		G.settings["simple"] = false
 	if want.call("new"):
 		main.open("new_career", {"slot": 0})
 		await snap("new_0")
@@ -331,6 +349,54 @@ func run(m):
 			G.apply_match(sim0)
 		G.advance()
 	var c = G.uc()
+	if want.call("simple"):
+		G.settings["simple"] = true
+		main.root("home")
+		await snap("s_home")
+		main.root("squad")
+		await snap("s_team")
+		main.stack[-1]._tap(c.xi[9])
+		await snap("s_team_sel")
+		main.stack[-1].view = 1
+		main.stack[-1].refresh()
+		await snap("s_team_contracts")
+		main.stack[-1]._tap(c.xi[9])
+		main.stack[-1]._tap(c.xi[9])
+		await snap("s_card_own")
+		UI.close_sheet()
+		main.stack[-1]._formation_sheet()
+		await snap("s_forms")
+		UI.close_sheet()
+		main.stack[-1]._style_sheet()
+		await snap("s_styles")
+		UI.close_sheet()
+		main.root("search")
+		for t in 4:
+			main.stack[-1].tab = t
+			main.stack[-1].refresh()
+			await snap("s_market_%d" % t)
+		var other = -1
+		for q in G.s.players.values():
+			if q.club >= 0 and q.club != c.id and q.listed:
+				other = q.id
+				break
+		if other >= 0:
+			load("res://scripts/simple.gd").card(G.s.players[other])
+			await snap("s_card_buy")
+			UI.close_sheet()
+			main.open("player", {"pid": other})
+			await snap("s_player")
+		main.root("table")
+		await snap("s_league")
+		main.stack[-1].tab = 1
+		main.stack[-1].refresh()
+		await snap("s_matches")
+		main.root("settings")
+		await snap("s_settings")
+		main.root("inbox")
+		await snap("s_inbox")
+		G.settings["simple"] = false
+		main.root("home")
 	if want.call("tacsetup") and not only.is_empty():
 		main.root("home")
 		await snap("setup_style", 0.8)

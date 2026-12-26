@@ -85,7 +85,7 @@ static func bid(p: Dictionary, fee: int) -> Dictionary:
 
 static func wage_demand(p: Dictionary) -> int:
 	var uc = G.uc()
-	var base = float(G.wage_for(p.ovr, G.age(p)))
+	var base = float(G.contract_wage(p, uc))
 	if p.club == uc.id:
 		return G.nice(max(base, p.wage * 1.08))
 	var m = 1.12 * (1.0 - (G.s.user.attr.neg - 10) * 0.008) * (0.95 if G.perk("Negotiator") else 1.0)
@@ -208,6 +208,10 @@ static func daily():
 		ai_deal()
 	if rng.randf() < 0.6 and s.free.size() > 0:
 		ai_free()
+	# clubs review their squads once a week (each on its own weekday) and put surplus players up for sale
+	for c in s.clubs:
+		if (s.day + c.id) % 7 == 0:
+			list_surplus(c)
 
 
 static func make_offer(p: Dictionary):
@@ -244,7 +248,7 @@ static func expire_offers():
 static func accept_offer(o: Dictionary):
 	var p = G.s.players[o.pid]
 	var c = G.s.clubs[o.from]
-	move(p, o.from, o.fee, max(p.wage, G.wage_for(p.ovr, G.age(p))), G.rng.randi_range(2, 4))
+	move(p, o.from, o.fee, max(p.wage, G.contract_wage(p, c)), G.rng.randi_range(2, 4))
 	if o.get("sellon", 0) > 0:
 		p["sellon"] = [G.s.user.club, o.sellon]
 	if int(o.get("clause", 0)) > 0:
@@ -309,8 +313,75 @@ static func ai_deal():
 			continue
 		if G.MK.hold_for_match(p, buyer, fee):
 			return
-		move(p, buyer.id, fee, max(p.wage, G.wage_for(p.ovr, G.age(p))), rng.randi_range(2, 5))
+		move(p, buyer.id, fee, max(p.wage, G.contract_wage(p, buyer)), rng.randi_range(2, 5))
 		return
+
+
+static func list_surplus(c: Dictionary):
+	# an AI club with players it does not need puts one up for sale (at most two listed at a time);
+	# a listed player nobody bought in four months comes off the list
+	var s = G.s
+	if c.id == s.user.club or s.leagues[c.lg].get("roe", false):
+		return
+	var listed = 0
+	var cands = []
+	for pid in c.players:
+		var p = s.players[pid]
+		if p.listed:
+			if s.day - int(p.get("lday", s.day)) > 120:
+				p.listed = false
+			else:
+				listed += 1
+			continue
+		if p.get("loan", -1) >= 0 or p.get("youth", false):
+			continue
+		var r = squad_rank(p)
+		var a = G.age(p)
+		if r >= 19 or (a >= 31 and r >= 12) or (r >= 15 and a >= 24 and p.pot <= p.ovr + 2):
+			cands.append(p)
+	if listed >= 2 or cands.is_empty() or c.players.size() <= 20 or G.rng.randf() > 0.4:
+		return
+	var p = cands[G.rng.randi() % cands.size()]
+	p.listed = true
+	p["lday"] = s.day
+
+
+static func seed_market():
+	# a new career: a pool of free agents (released fringe players plus unattached pros) and each club's first
+	# transfer list, so the market is not empty on day one
+	var s = G.s
+	var rng = G.rng
+	var nats = []
+	for c in s.clubs:
+		if s.leagues[c.lg].get("roe", false) or c.id == s.user.club:
+			continue
+		# clubs with a bloated squad release a fringe player or two
+		if c.players.size() > 26:
+			var fringe = []
+			for pid in c.players:
+				var p = s.players[pid]
+				if squad_rank(p) >= 22 and p.get("loan", -1) < 0:
+					fringe.append(p)
+			fringe.shuffle()
+			for i in min(2, c.players.size() - 26, fringe.size()):
+				G.LG.release(fringe[i])
+		list_surplus(c)
+		if c.players.size() > 0 and nats.size() < 400:
+			nats.append(s.players[c.players[rng.randi() % c.players.size()]].nat)
+	# unattached players across every level, so a smaller club can find bargains too
+	var pos_pool = ["GK", "CB", "CB", "LB", "RB", "CDM", "CM", "CM", "CAM", "LM", "RM", "LW", "RW", "ST", "ST"]
+	var have = s.free.size()
+	for i in max(0, 160 - have):
+		var a = rng.randi_range(21, 34)
+		var ovr = int(clamp(rng.randfn(66.0, 6.0), 52.0, 80.0))
+		var pot = ovr + (rng.randi_range(0, 6) if a <= 25 else 0)
+		var nat = nats[rng.randi() % nats.size()] if nats.size() > 0 else "England"
+		var p = G.gen_player(-1, pos_pool[rng.randi() % pos_pool.size()], a, ovr, pot, nat)
+		p.wage = G.contract_wage(p)
+		p.cend = s.season
+	for pid in s.free:
+		s.players[pid].erase("hid")
+	s["mk_seed"] = true
 
 
 static func ai_free():
@@ -322,5 +393,5 @@ static func ai_free():
 		if c.id == s.user.club or c.players.size() >= 28:
 			continue
 		if p.ovr >= c.rep - 6 and p.ovr <= c.rep + 3:
-			move(p, c.id, 0, G.wage_for(p.ovr, G.age(p)), rng.randi_range(1, 2))
+			move(p, c.id, 0, G.contract_wage(p, c), rng.randi_range(1, 2))
 			return

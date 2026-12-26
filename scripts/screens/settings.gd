@@ -215,6 +215,15 @@ func _look(row: Control):
 	var v = pn[1]
 	right_v = v
 	row.add_child(pn[0])
+	_head(v, "Game style")
+	v.add_child(UI.seg(["Simple", "Full manager"], 0 if G.settings.get("simple", true) else 1, func(i):
+		_put("simple", i == 0)
+		if G.active:
+			UI.main.root("settings")
+		else:
+			refresh(), 19, 5))
+	v.add_child(UI.wrap("Simple: your team, the market and the league, big buttons. Full manager: staff, training, scouting, money and every detail.", 15, UI.MUTED))
+	v.add_child(UI.sp(0, 2))
 	_head(v, "Skin")
 	var cur = UI.skin().id
 	for k in UI.SKINS:

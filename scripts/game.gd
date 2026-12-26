@@ -1,6 +1,7 @@
 extends Node
 # Global career state and core game logic.
 
+const SIMPLE = preload("res://scripts/simple.gd")
 const ME = preload("res://scripts/match_engine.gd")
 const LG = preload("res://scripts/leagues.gd")
 const TR = preload("res://scripts/transfers.gd")
@@ -224,6 +225,26 @@ func wage_for(ovr: int, a: int) -> int:
 	return nice(max(w, 250.0))
 
 
+func contract_wage(p: Dictionary, c = null) -> int:
+	# what a player is actually paid: the rating sets the level, then age, star status, how rich the club is and the
+	# player's own deal (a stable personal factor) spread it, so two players of the same rating rarely earn the same
+	var a = age(p)
+	var w = float(wage_for(p.ovr, a))
+	if a >= 21 and a <= 23:
+		w *= 0.88
+	elif a >= 30 and a <= 32:
+		w *= 1.08
+	elif a >= 33:
+		w *= 0.9
+	if p.ovr >= 86:
+		w *= 1.15
+	if c != null:
+		w *= clampf(1.0 + (float(c.rep) - 70.0) * 0.018, 0.7, 1.4)
+	var h = float(absi(hash(int(p.id) * 2654435761)) % 1000) / 1000.0
+	w *= 0.78 + 0.5 * h
+	return nice(max(w, 250.0))
+
+
 func nice(v: float) -> int:
 	if v <= 0:
 		return 0
@@ -385,6 +406,7 @@ func new_game(profile, club_id: int):
 		s.user["tac_set"] = true
 		mc["instr"] = TC.INSTR_DEF.duplicate()
 		TC.set_style(mc, int(profile.pstyle))
+	TR.seed_market()
 	LG.generate_fixtures()
 	ensure_state()
 	active = true
@@ -414,6 +436,8 @@ func init_club(c: Dictionary):
 	c.rep = calc_rep(c)
 	c.formation = best_formation(c)
 	c.budget = nice(900000.0 * pow(1.2, c.rep - 60.0))
+	for pid in c.players:
+		s.players[pid].wage = contract_wage(s.players[pid], c)
 	c.wage_budget = nice(squad_wages(c) * 1.15)
 
 
@@ -425,6 +449,8 @@ func perk(style: String) -> bool:
 func ensure_state():
 	# idempotent: brings older saves up to date and fills in defaults for newer features
 	var raw = DB.load_db()
+	if not s.has("mk_seed") and s.clubs.size() > 0 and s.has("user") and s.user.has("club"):
+		TR.seed_market()      # careers from before 1.6 had no free agents or transfer lists
 	for l in s.leagues:
 		if not l.has("roe"):
 			l["roe"] = false
@@ -1279,6 +1305,7 @@ func start_of_day():
 	if s.day == ymd(s.season + 1, 6, 12):
 		LG.rollover()
 		stop_flag = true
+	SIMPLE.tick()
 
 
 func develop_all():
