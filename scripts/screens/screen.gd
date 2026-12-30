@@ -51,7 +51,25 @@ func build():
 	pass
 
 
+var keep_scroll := true     # a screen sets this false before refresh() when the content changes (a new tab)
+
+
+static func _all_scrolls(n: Node, out: Array):
+	for k in n.get_children():
+		if k is ScrollContainer:
+			out.append(k)
+		_all_scrolls(k, out)
+
+
 func refresh():
+	# every list keeps its place (UI_RULES lesson 11): tapping a club near the bottom must not jump back to the top
+	var kept = []
+	if keep_scroll:
+		var old = []
+		_all_scrolls(body, old)
+		for o in old:
+			kept.append(Vector2i(o.scroll_horizontal, o.scroll_vertical))
+	keep_scroll = true
 	var y = sc.scroll_vertical if sc != null and is_instance_valid(sc) else 0
 	sc = null
 	keep_page = pager.page if pager != null and is_instance_valid(pager) else 0
@@ -67,10 +85,18 @@ func refresh():
 	_inset()
 	if UI.main != null:
 		UI.main.refresh_nav()
-	if y > 0:
+	if y > 0 or kept.size() > 0:
 		for i in 2:
 			await get_tree().process_frame
-			if sc != null and is_instance_valid(sc):
+			if not is_instance_valid(body):
+				return
+			var now = []
+			_all_scrolls(body, now)
+			if now.size() == kept.size():
+				for k in now.size():
+					now[k].scroll_horizontal = kept[k].x
+					now[k].scroll_vertical = kept[k].y
+			elif sc != null and is_instance_valid(sc):
 				sc.scroll_vertical = y
 
 

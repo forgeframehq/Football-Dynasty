@@ -21,17 +21,18 @@ func build():
 	var top = UI.hb(10)
 	var sg = UI.seg(TABS, tab, func(i):
 		tab = i
-		refresh(), 18, 8)
+		keep_scroll = false
+		refresh(), 19, 8, UI.TOUCH)
 	sg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sg.size_flags_stretch_ratio = 2.2
 	top.add_child(sg)
 	if tab < 3:
 		var le = UI.input(q, "Find a player by name", func(t): q = t)
-		le.custom_minimum_size = Vector2(0, 52)
+		le.custom_minimum_size = Vector2(0, UI.TOUCH)
 		le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		le.text_submitted.connect(func(_t): refresh())
 		top.add_child(le)
-		top.add_child(UI.btn("Find", refresh, "secondary", "search", 52))
+		top.add_child(UI.btn("Find", refresh, "secondary", "search", UI.TOUCH))
 	body.add_child(UI.margin(top, 20, 4, 20, 8))
 	var h = panes(14, 20)
 	var a = pane(0, 8)
@@ -43,6 +44,10 @@ func build():
 	var rows = _rows(c)
 	if rows.is_empty():
 		v.add_child(UI.wrap("Nobody here right now. Try another tab, or check again in a few days: clubs put players up for sale every week." if q == "" else "No player called \"%s\" that you could sign." % q, 19, UI.MUTED))
+		if q != "":
+			v.add_child(UI.btn("Clear the search", func():
+				q = ""
+				refresh(), "secondary", "x", UI.TOUCH))
 	for p in rows:
 		var pr = SM.price_of(p)
 		var pp = p
@@ -113,13 +118,13 @@ func _selling(v: VBoxContainer, c: Dictionary):
 			UI.confirm("Sell %s?" % G.pname(p), "%s pay %s and he leaves today." % [s.clubs[oo.from].name, G.money(oo.fee)], "Sell", func():
 				G.TR.accept_offer(oo)
 				s.offers.erase(oo)
-				refresh()), "primary", "handshake", 54)
+				refresh()), "primary", "handshake", UI.TOUCH)
 		var more = UI.btn("Ask for more", func():
 			UI.toast(G.TR.haggle_offer(oo), UI.MUTED)
-			refresh(), "secondary", "trending-up", 54)
+			refresh(), "secondary", "trending-up", UI.TOUCH)
 		var no = UI.btn("Say no", func():
 			s.offers.erase(oo)
-			refresh(), "ghost", "x", 54)
+			refresh(), "ghost", "x", UI.TOUCH)
 		for b in [yes, more, no]:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			bh.add_child(b)

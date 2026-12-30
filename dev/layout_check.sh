@@ -1,7 +1,8 @@
 #!/bin/bash
 # Fit check: the screenshot walk at the common phone and tablet shapes, every screen audited. A shape fails on any
 # text cut off or smaller than 14 px or shortened with "…", any box pushed past the screen or its panel, anything in the 3% band along the
-# edges (rounded corners, curved glass) or under the camera, or any script error. Exit code 1 if anything fails.
+# edges (rounded corners, curved glass) or under the camera, or any script error; then the touch test (dev/touchtest.gd:
+# drags that start on rows must scroll and press nothing). Exit code 1 if anything fails.
 #   dev/layout_check.sh [shape names...]     (no names: all shapes, 3 at a time)
 # Env: GODOT (binary), JOBS (parallel walks), OUT (results folder)
 GODOT=${GODOT:-/tmp/Godot_v4.7.2-stable_linux.x86_64}
@@ -36,6 +37,13 @@ run_one() {
   if [ -f $OUT/$name/layout.txt ]; then n=$(grep -c . $OUT/$name/layout.txt); else n="no-result"; fi
   errs=$(grep -c "SCRIPT ERROR" $OUT/$name.log)
   echo "$name ${w}x${h} $extra: $n layout problems, $errs script errors" | tee $OUT/$name.summary
+  # UI_RULES 3: a drag that starts on a row scrolls the list and presses nothing, on this shape too
+  local tt
+  timeout 900 xvfb-run -a -s "-screen 0 ${w}x${h}x24" $GODOT --path . --audio-driver Dummy --rendering-driver opengl3 \
+    --resolution ${w}x${h} -- --touchtest > $OUT/$name.touch.log 2>&1
+  tt=$(grep -h "^FAIL\|TOUCHTEST" $OUT/$name.touch.log)
+  [ -z "$tt" ] && tt="TOUCHTEST no result"
+  echo "$tt" | tee $OUT/$name.touch
 }
 export -f run_one; export GODOT OUT
 echo "$SHAPES" | while read name w h extra; do
@@ -46,6 +54,9 @@ done | xargs -P $JOBS -L 1 bash -c 'run_one "$0" "$1" "$2" "$3 $4"'
 fail=0
 for f in $OUT/*.summary; do
   grep -q ": 0 layout problems, 0 script errors" $f || fail=1
+done
+for f in $OUT/*.touch; do
+  grep -q "TOUCHTEST OK" $f || fail=1
 done
 if [ $fail = 1 ]; then
   echo "FIT CHECK FAILED"

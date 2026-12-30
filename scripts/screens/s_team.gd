@@ -76,17 +76,18 @@ func build():
 	v.add_child(r1)
 	v.add_child(UI.seg(SM.MENT, clampi(int(c.ment) - 1, 0, 2), func(i):
 		c.ment = i + 1
-		refresh(), 18, 8))
+		refresh(), 19, 8, UI.TOUCH))
 	v.add_child(UI.btn("Pick my best team", func():
 		G.auto_pick(c)
 		sel = -1
 		UI.toast("Best eleven picked", UI.GREEN)
-		refresh(), "secondary", "sparkles", 54))
+		refresh(), "secondary", "sparkles", UI.TOUCH))
 	if sel >= 0:
 		v.add_child(UI.wrap("Now tap the player to swap with %s, or tap him again for his card." % G.pname(s.players[sel]), 17, UI.GOLD))
 	v.add_child(UI.seg(["Substitutes", "Contracts"], view, func(i):
 		view = i
-		refresh(), 17, 7))
+		keep_scroll = false
+		refresh(), 18, 7, UI.TOUCH))
 	var rest = []
 	for pid in c.players:
 		if not (pid in c.xi):
@@ -116,9 +117,9 @@ func build():
 func _pick_btn(label: String, value: String, cb: Callable) -> Control:
 	var p = UI.panel(Color(1, 1, 1, 0.06), 12, 14, 8, UI.LINE)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.custom_minimum_size = Vector2(0, 62)
+	p.custom_minimum_size = Vector2(0, UI.TOUCH + 4)
 	var tv = UI.vb(-2)
-	tv.add_child(UI.fill(UI.caps(label, 15, UI.MUTED)))
+	tv.add_child(UI.fill(UI.caps(label, 17, UI.MUTED)))
 	var row = UI.hb(6)
 	row.add_child(UI.lbl_fill(value, 21, UI.TEXT, "semi"))
 	row.add_child(UI.icon("chevron-down", 20, UI.MUTED))
@@ -155,7 +156,7 @@ func _token(pid: int, slot_pos: String) -> Control:
 	dc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.add_child(dc)
 	var full = str(p.ln) if str(p.get("ln", "")) != "" else G.pname(p)
-	var nm = UI.lbl(full, 15, Color.WHITE, "semi")
+	var nm = UI.lbl(full, 17, Color.WHITE, "semi")
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nm.custom_minimum_size = Vector2(104, 0)
 	UI.fit(nm, 0.8, full.split(" ")[-1], false)

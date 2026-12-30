@@ -12,7 +12,8 @@ func build():
 	UI.main.t_sub = "%s · %d clubs" % [l.country, l.clubs.size()]
 	var top = UI.seg(["Table", "Your matches"], tab, func(i):
 		tab = i
-		refresh(), 18, 8)
+		keep_scroll = false
+		refresh(), 19, 8, UI.TOUCH)
 	body.add_child(UI.margin(top, 20, 4, 20, 8))
 	var h = panes(14, 20)
 	var a = pane(0, 4)
@@ -73,7 +74,7 @@ func _matches(v: VBoxContainer, c: Dictionary):
 		tv.add_child(UI.lbl_fill("%s (%s)" % [opp.name, "H" if home else "A"], 20, UI.TEXT))
 		var comp = str(f.get("label", ""))
 		if comp != "":
-			tv.add_child(UI.lbl_fill(comp, 15, UI.MUTED))
+			tv.add_child(UI.lbl_fill(comp, 17, UI.MUTED))
 		h.add_child(tv)
 		if f.played:
 			var us = f.hg if home else f.ag

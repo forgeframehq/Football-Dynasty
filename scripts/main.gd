@@ -76,6 +76,7 @@ var glow: TextureRect
 var bg: ColorRect
 var stack: Array = []
 var sheet_node: Control = null
+var tscroll: Control = null
 var menu_node: Control = null
 var menu_key := ""
 var dev = null
@@ -112,7 +113,7 @@ func _ready():
 		return
 	_build()
 	root("menu")
-	if ("--shots" in ua or "--uitest" in ua or "--audit" in ua or "--padtest" in ua) and not ("--intro" in ua):
+	if ("--shots" in ua or "--touchtest" in ua or "--uitest" in ua or "--audit" in ua or "--padtest" in ua) and not ("--intro" in ua):
 		UI.music(true)
 	elif not _play_intro():
 		UI.music(true)
@@ -125,6 +126,9 @@ func _ready():
 		return
 	if "--shots" in ua:
 		dev = load("res://dev/shots.gd").new()
+		dev.run(self)
+	if "--touchtest" in ua:
+		dev = load("res://dev/touchtest.gd").new()
 		dev.run(self)
 	if "--padtest" in ua:
 		dev = load("res://dev/padtest.gd").new()
@@ -341,6 +345,9 @@ func _build():
 	get_viewport().size_changed.connect(_safe_area)
 	gpad = preload("res://scripts/pad.gd").new()
 	add_child(gpad)
+	if OS.get_environment("FD_NO_TSCROLL") == "":     # dev: compare with Godot's own drag scrolling
+		tscroll = preload("res://scripts/touch_scroll.gd").new()
+		add_child(tscroll)
 
 
 func _safe_area():

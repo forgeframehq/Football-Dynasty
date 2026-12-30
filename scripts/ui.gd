@@ -699,6 +699,11 @@ func scroll(inner: Control) -> ScrollContainer:
 	return s
 
 
+const TOUCH := 64     # canvas px for a 48 dp touch target on a 20:9 phone (UI_RULES 4); rows and buttons in the simple game
+var tap_hook = null   # dev/touchtest.gd counts presses through this
+var touch_dragged := false   # set by touch_scroll.gd when the finger started scrolling a list: no row is pressed
+
+
 func tap(c: Control, cb: Callable, stop := false):
 	c.set_meta("tap", true)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP if stop else Control.MOUSE_FILTER_PASS
@@ -712,8 +717,10 @@ func tap(c: Control, cb: Callable, stop := false):
 				var st = c.get_meta("tp")
 				c.set_meta("tp", null)
 				c.modulate = Color.WHITE
-				if st != null and st.distance_to(e.global_position) < 22:
+				if st != null and st.distance_to(e.global_position) < 22 and not touch_dragged:
 					sfx("click", -16.0)
+					if tap_hook != null:
+						tap_hook.call()
 					cb.call()
 		elif e.is_action_pressed("ui_accept") and not e.is_echo():
 			c.accept_event()
@@ -1037,7 +1044,7 @@ func cond_color(v: float) -> Color:
 	return RED
 
 
-func seg(options: Array, sel: int, cb: Callable, size := 22, vpad := 9) -> PanelContainer:
+func seg(options: Array, sel: int, cb: Callable, size := 22, vpad := 9, min_h := 0) -> PanelContainer:
 	var p = panel(Color(1, 1, 1, 0.05), 16 if vpad >= 9 else 10, 5 if vpad >= 9 else 3, 5 if vpad >= 9 else 3)
 	var h = hb(4)
 	for i in options.size():
@@ -1046,6 +1053,7 @@ func seg(options: Array, sel: int, cb: Callable, size := 22, vpad := 9) -> Panel
 		it.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# longer names get more of the bar, so "Talent spotter" is not squeezed as hard as "All"
 		it.size_flags_stretch_ratio = 3.0 + str(options[i]).length()
+		it.custom_minimum_size.y = min_h      # simple screens ask for TOUCH (a 48 dp target, UI_RULES 4)
 		var l = lbl(str(options[i]).to_upper(), size, on_color(accent) if on else MUTED, "disp")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

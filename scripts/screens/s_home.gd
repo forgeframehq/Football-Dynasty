@@ -59,7 +59,7 @@ func _match(c: Dictionary) -> Control:
 		v.add_child(ol)
 	v.add_child(UI.sp(0, 4))
 	v.add_child(UI.btn("Play match" if d == 0 else "Go to match day", func(): UI.main._continue(true), "primary", "play", 70))
-	v.add_child(UI.btn("Your team", func(): UI.main.root("s_team"), "secondary", "layout-grid", 56))
+	v.add_child(UI.btn("Your team", func(): UI.main.root("squad"), "secondary", "layout-grid", UI.TOUCH))
 	return k[0]
 
 
@@ -87,7 +87,7 @@ func _league(c: Dictionary) -> Control:
 		rh.add_child(pts)
 		r.add_child(rh)
 		v.add_child(r)
-	v.add_child(UI.btn("Full table and results", func(): UI.main.root("s_league"), "secondary", "list-ordered", 54))
+	v.add_child(UI.btn("Full table and results", func(): UI.main.root("table"), "secondary", "list-ordered", UI.TOUCH))
 	return k[0]
 
 
@@ -116,7 +116,7 @@ func _club(c: Dictionary) -> Control:
 		v.add_child(UI.sp(0, 2))
 	for it in todo.slice(0, 3):
 		var r = UI.panel(Color(1, 1, 1, 0.05), 12, 12, 8)
-		r.custom_minimum_size = Vector2(0, 52)
+		r.custom_minimum_size = Vector2(0, UI.TOUCH)
 		var rh = UI.hb(10)
 		rh.add_child(UI.icon(it[0], 24, it[2]))
 		rh.add_child(UI.lbl_fill(it[1], 19, UI.TEXT))
@@ -136,20 +136,20 @@ func _todo(c: Dictionary) -> Array:
 		if pid >= 0 and not G.available(s.players[pid]):
 			out += 1
 	if out > 0:
-		a.append(["bandage", "%d player%s in your team can't play" % [out, "" if out == 1 else "s"], UI.RED, func(): UI.main.root("s_team")])
+		a.append(["bandage", "%d player%s in your team can't play" % [out, "" if out == 1 else "s"], UI.RED, func(): UI.main.root("squad")])
 	var offers = 0
 	for o in s.offers:
 		if s.players.has(o.pid) and s.players[o.pid].club == c.id:
 			offers += 1
 	if offers > 0:
-		a.append(["handshake", "%d offer%s for your players" % [offers, "" if offers == 1 else "s"], UI.AMBER, func(): UI.main.root("s_market", {"tab": 3})])
+		a.append(["handshake", "%d offer%s for your players" % [offers, "" if offers == 1 else "s"], UI.AMBER, func(): UI.main.root("search", {"tab": 3})])
 	var exp = 0
 	for pid in c.players:
 		var p = s.players[pid]
 		if p.cend <= s.season and p.get("loan", -1) < 0 and p.ovr >= c.rep - 6:
 			exp += 1
 	if exp > 0:
-		a.append(["file-text", "%d contract%s end in June" % [exp, "" if exp == 1 else "s"], UI.AMBER, func(): UI.main.root("s_team", {"view": 1})])
+		a.append(["file-text", "%d contract%s end in June" % [exp, "" if exp == 1 else "s"], UI.AMBER, func(): UI.main.root("squad", {"view": 1})])
 	var n = G.unread()
 	if n > 0:
 		a.append(["mail", "%d unread message%s" % [n, "" if n == 1 else "s"], UI.accent, func(): UI.main.root("inbox")])

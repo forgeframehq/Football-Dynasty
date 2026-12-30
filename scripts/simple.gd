@@ -74,14 +74,14 @@ static func status_text(p: Dictionary) -> String:
 static func player_row(p: Dictionary, right: String, cb: Callable, hi := false) -> PanelContainer:
 	# one big row: position, name (club and age under it), rating and a figure on the right
 	var r = UI.panel(Color(UI.accent, 0.2) if hi else Color(1, 1, 1, 0.045), 12, 12, 8, UI.accent if hi else Color(0, 0, 0, 0))
-	r.custom_minimum_size = Vector2(0, 58)
+	r.custom_minimum_size = Vector2(0, UI.TOUCH + 2)
 	var h = UI.hb(10)
 	h.add_child(UI.pos(p.pos, 18))
 	var tv = UI.vb(-2)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_child(UI.lbl_fill(G.pfull(p), 21, UI.TEXT, "semi"))
 	var club = G.s.clubs[p.club].name if p.club >= 0 else "Free agent"
-	tv.add_child(UI.lbl_fill("%s · %d" % [club, G.age(p)], 16, UI.MUTED))
+	tv.add_child(UI.lbl_fill("%s · %d" % [club, G.age(p)], 18, UI.MUTED))
 	h.add_child(tv)
 	if right != "":
 		var rl = UI.lbl(right, 19, UI.TEXT, "semi")
@@ -155,14 +155,14 @@ static func _own_actions(v: VBoxContainer, p: Dictionary, on_change: Callable):
 			p.listed = false
 			UI.close_sheet()
 			UI.toast("%s is no longer for sale" % G.pname(p), UI.MUTED)
-			if on_change.is_valid(): on_change.call(), "secondary", "x", 56))
+			if on_change.is_valid(): on_change.call(), "secondary", "x", UI.TOUCH))
 	else:
 		row.add_child(UI.btn("Put up for sale", func():
 			p.listed = true
 			p["lday"] = s.day
 			UI.close_sheet()
 			UI.toast("%s is for sale: offers will come to your inbox and the Market" % G.pname(p), UI.GREEN)
-			if on_change.is_valid(): on_change.call(), "secondary", "tag", 56))
+			if on_change.is_valid(): on_change.call(), "secondary", "tag", UI.TOUCH))
 	if p.cend <= s.season + 1 and p.get("loan", -1) < 0:
 		var dem = G.TR.wage_demand(p)
 		row.add_child(UI.btn("New deal %s/wk" % G.money(dem), func():
@@ -173,7 +173,7 @@ static func _own_actions(v: VBoxContainer, p: Dictionary, on_change: Callable):
 				UI.toast("%s signs until June %d" % [G.pname(p), s.season + 4], UI.GREEN)
 				if on_change.is_valid(): on_change.call()
 			else:
-				UI.toast(r.text, UI.AMBER), "primary", "file-text", 56))
+				UI.toast(r.text, UI.AMBER), "primary", "file-text", UI.TOUCH))
 	for b in row.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(row)
@@ -202,13 +202,15 @@ static func _buy_actions(v: VBoxContainer, p: Dictionary, on_change: Callable):
 	if why != "":
 		v.add_child(UI.wrap(why, 18, UI.AMBER))
 		return
-	v.add_child(UI.btn("Sign him", func(): _sign(p, fee, wage, on_change), "primary", "handshake", 64))
+	v.add_child(UI.btn("Sign him", func(): _sign(p, fee, wage, on_change), "primary", "handshake", UI.TOUCH + 2))
 
 
 static func _sign(p: Dictionary, fee: int, wage: int, on_change: Callable):
 	# one tap: the club takes the asking price, the player takes his wage on a three-year deal
 	var s = G.s
 	var uc = G.uc()
+	if p.club == uc.id:
+		return      # a second tap while the sheet closes (UI_RULES 15: no duplicate transfers)
 	if p.club >= 0:
 		var b = G.TR.bid(p, fee)
 		if b.res != "accept":

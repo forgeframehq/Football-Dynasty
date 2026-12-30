@@ -66,7 +66,8 @@ jobs:
           f=/tmp/fit-${{ matrix.shape }}.txt
           { cat /tmp/layout/${{ matrix.shape }}.summary 2>/dev/null || echo "${{ matrix.shape }}: no result"; \
             grep -h "SCRIPT ERROR" -A2 /tmp/layout/${{ matrix.shape }}.log 2>/dev/null | head -20; \
-            cat /tmp/layout/${{ matrix.shape }}/layout.txt 2>/dev/null; } > $f
+            cat /tmp/layout/${{ matrix.shape }}/layout.txt 2>/dev/null; \
+            cat /tmp/layout/${{ matrix.shape }}.touch 2>/dev/null; } > $f
           gh release view fit-report >/dev/null 2>&1 || gh release create fit-report --prerelease --title "Fit check" --notes "Layout audit of the latest build at 14 screen shapes."
           gh release upload fit-report $f --clobber
 
