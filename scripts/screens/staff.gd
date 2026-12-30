@@ -97,17 +97,19 @@ func _market(v: VBoxContainer):
 		var br = role if role != "" else G.SF.best_role(p)
 		list.append([p, br, G.SF.rating(p, br)])
 	list.sort_custom(func(x, y): return x[2] + (2.0 if x[0].ex != null and x[0].ex.get("own", false) else 0.0) > y[2] + (2.0 if y[0].ex != null and y[0].ex.get("own", false) else 0.0))
-	v.add_child(UI.trow(["Name", "Job", "Stars", "", "Wage"], [0, 74, 86, 22, -60], {"head": true, "size": 16, "pad": 1}))
+	var sw = [0, 74, 86, 22, -60]
+	v.add_child(UI.trow(["Name", "Job", "Stars", "", "Wage"], sw, {"head": true, "size": 16, "pad": 1}))
 	for it in list.slice(0, 40):
 		var p = it[0]
 		var nm = UI.hb(5)
-		nm.add_child(UI.flag(p.nat, 18))
+		if G.SF.nm(p).split(" ")[-1].length() <= 11:      # a very long surname needs the flag's room
+			nm.add_child(UI.flag(p.nat, 18))
 		nm.add_child(_name(p, 16, UI.TEXT))
 		if p.ex != null:
 			nm.add_child(UI.chip("YOURS" if p.ex.get("own", false) else "EX-PRO", Color(UI.GOLD, 0.16), UI.GOLD, 12))
 		var pp = p
 		var br = it[1]
-		v.add_child(UI.trow([nm, short_job(br), UI.half_stars(G.SF.stars(it[2]), 14), arrow(G.SF.vs_mine(p, br)), G.money(p.wage)], [0, 74, 86, 22, -60],
+		v.add_child(UI.trow([nm, short_job(br), UI.half_stars(G.SF.stars(it[2]), 14), arrow(G.SF.vs_mine(p, br)), G.money(p.wage)], sw,
 			{"size": 16, "pad": 2, "cols": {1: UI.MUTED}, "tap": func(): detail(pp, br, refresh)}))
 	if list.is_empty():
 		v.add_child(UI.wrap("Nobody available for that job right now. New names come onto the market every week.", 16, UI.DIM))

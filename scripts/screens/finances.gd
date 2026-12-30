@@ -91,7 +91,7 @@ func build():
 	v.add_child(UI.caps("Wage bill · %d players" % list.size(), 15, UI.accent))
 	var w2 = [38, 0, -26, 32, -62, -44]
 	var heads = ["Pos", "Player", "Age", "Ovr", "A week", "Until"]
-	var drop = UI.tight()      # large text on a narrow screen: age goes, the name needs the room
+	var drop = UI.tight(1400)      # 16:9 or large text: age and contract end go, the surname needs the room
 	if drop:
 		# age and contract end go (both are on the player's page); the name needs the room
 		w2 = [38, 0, 32, -62]

@@ -19,7 +19,7 @@ game against them is in `UI_AUDIT.md`.
 
 | Rule | Check |
 | --- | --- |
-| 2, 21: fits every shape, long names | `dev/layout_check.sh` (14 phone and tablet shapes incl. Extra large text; CI `fit` jobs). Flags clipped text, text under 14 px, boxes pushed off screen, text in the 3% edge band or under the camera. |
+| 2, 21: fits every shape, long names | `dev/layout_check.sh` (14 phone and tablet shapes incl. Extra large text; CI `fit` jobs). Flags clipped text, text under 17 px (15 for capitals), boxes pushed off screen, text in the 3% edge band or under the camera. |
 | 3: drag over rows scrolls, never presses | `-- --touchtest` (dev/touchtest.gd): drags starting on a row on every list screen, plus a clean tap. |
 | 4, 10, 15: controller and focus | `-- --padtest` (dev/padtest.gd). |
 | 25: report honestly | Nothing here runs on a real phone. Say so. |
@@ -82,7 +82,7 @@ Make the entire row selectable where appropriate; never make the player tap a ti
 
 ### Lesson 05: Typography
 One global typography system. Starting sizes: screen title 24-28 sp, section heading 18-20, primary information
-16-18, body 14-16, secondary 13-14, compact statistics 12-14 (this game's floor is 14 px after scaling). Validate on
+16-18, body 14-16, secondary 13-14, compact statistics 12-14 (this game's floor is 17 canvas px, about 13 sp, and 15 px for text in capitals: `UI.MIN_TEXT`, `UI.MIN_CAPS`). Validate on
 real devices. At most two font families: the condensed display font for headings and important actions, a highly
 readable font for body text, names, descriptions and statistics. No long paragraphs in uppercase. Never shrink
 text continuously to force it into a container: use wrapping, sensible abbreviation, expandable information or

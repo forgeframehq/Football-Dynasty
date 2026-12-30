@@ -68,7 +68,7 @@ func build():
 	nv.add_child(UI.stars(50.0 + u.rep * 0.4, 16))
 	mh.add_child(nv)
 	v.add_child(mh)
-	var w = [0, 0, 0, 0, 0, 0]
+	var w = [0, -1, -1, -1, -1, -1]      # each heading sets its column width (UI.trow)
 	v.add_child(UI.trow(["Games", "Won", "Drawn", "Lost", "Win %", "Rep"], w, {"head": true}))
 	v.add_child(UI.trow([u.p, u.w, u.d, u.l, "%d%%" % int(100.0 * u.w / max(1, u.p)), int(u.rep)], w, {"size": 20, "alt": true, "cols": {1: UI.GREEN, 3: UI.RED}}))
 	v.add_child(UI.caps("Coaching attributes" + (" · %d point%s to spend" % [u.points, "" if u.points == 1 else "s"] if u.points > 0 else ""), 15, UI.accent))

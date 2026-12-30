@@ -78,7 +78,7 @@ func _board(h: Control, title: String, list: Array, val: Callable, vw: int):
 		# four boards side by side leave little room on a 16:9 phone: there the club column goes (the name matters more)
 		var cells = [str(i + 1), G.pname(p), s.clubs[p.club].short, val.call(p)]
 		var ws = [22, 0, 40, vw]
-		if UI.main.size.x < 1300:
+		if UI.tight(1480):      # 19:9 and narrower (or large text): long surnames need the club column's room
 			cells.remove_at(2)
 			ws.remove_at(2)
 		v.add_child(UI.trow(cells, ws,

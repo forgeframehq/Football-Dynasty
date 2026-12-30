@@ -120,7 +120,7 @@ func _check_label(l: Label, vp: Rect2, hole: Rect2, out: Array):
 	if r.size.x < 2 or r.size.y < 2:
 		return
 	var name = l.text.replace("\n", " ").substr(0, 40)
-	if l.get_theme_font_size("font_size") < 14:
+	if l.get_theme_font_size("font_size") < (UI.MIN_CAPS if l.text.to_upper() == l.text else UI.MIN_TEXT):
 		out.append("text too small (%d px): \"%s\"" % [l.get_theme_font_size("font_size"), name])
 		return
 	if l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.max_lines_visible > 0 and l.get_line_count() > l.max_lines_visible:

@@ -709,8 +709,8 @@ func _opt(v: Control, c: Dictionary, o: Array):
 	var cur = (1 if d[key] else 0) if is_bool else int(d[key])
 	var r = UI.hb(10)
 	var tv = UI.vb(-4)
-	tv.custom_minimum_size = Vector2(232, 0)
-	tv.add_child(UI.lbl(o[1], 17, UI.TEXT, "semi"))
+	tv.custom_minimum_size = Vector2(170 if UI.tight(1400) else 232, 0)
+	tv.add_child(UI.fit(UI.lbl(o[1], 17, UI.TEXT, "semi")))
 	var dl = UI.lbl(o[3], 12, UI.DIM)
 	UI.fit(dl, 0.72, UI.short_form(dl.text))
 	tv.add_child(dl)
@@ -937,7 +937,7 @@ func _links(v: Control, c: Dictionary):
 		act[l.id] = l
 	var hh = UI.hb(8)
 	hh.add_child(UI.fill(UI.caps("Your link-up plays · %d of %d" % [u.links.size(), slots], 15, UI.accent)))
-	hh.add_child(UI.caps("%d goals from link-ups" % int(u.get("link_goals", 0)), 13, UI.DIM))
+	hh.add_child(UI.fill(UI.caps("%d goals from link-ups" % int(u.get("link_goals", 0)), 13, UI.DIM), "%d goals" % int(u.get("link_goals", 0))))
 	v.add_child(hh)
 	var st = G.TC.style_of(c)
 	for id in u.links:
@@ -948,14 +948,14 @@ func _links(v: Control, c: Dictionary):
 		var card = UI.panel(Color(UI.accent, 0.1) if l != null else Color(1, 1, 1, 0.03), 10, 12, 6, Color(G.TC.LEVEL_COL[l.lvl]) if l != null else Color(1, 1, 1, 0.08))
 		var cv = UI.vb(2)
 		var th = UI.hb(8)
-		th.add_child(UI.lbl(L.n, 20, UI.TEXT, "disp"))
+		th.add_child(UI.fill(UI.lbl(L.n, 20, UI.TEXT, "disp")))
 		if st in L.style:
-			th.add_child(UI.chip("SUITS YOUR STYLE", Color(UI.GREEN, 0.14), UI.GREEN, 12))
-		th.add_child(UI.sp())
+			th.add_child(UI.chip("SUITS YOUR STYLE" if not UI.tight() else "SUITS YOU", Color(UI.GREEN, 0.14), UI.GREEN, 12))
 		if l != null:
 			var games = G.TC.pair_games(id, l.a, l.b)
 			var nxt = "" if l.lvl >= 2 else " · %d to %s" % [G.TC.LEVEL_AT[l.lvl + 1] - games, G.TC.LEVELS[l.lvl + 1]]
-			th.add_child(UI.caps("%d together%s" % [games, nxt], 12, UI.DIM))
+			if not UI.tight():      # large text: the count is in the card's sheet
+				th.add_child(UI.fill(UI.caps("%d together%s" % [games, nxt], 12, UI.DIM), "%d together" % games))
 			th.add_child(UI.chip(G.TC.LEVELS[l.lvl].to_upper(), Color(G.TC.LEVEL_COL[l.lvl]), Color("0a0e17"), 13))
 		else:
 			th.add_child(UI.chip("OFF", Color(1, 1, 1, 0.08), UI.MUTED, 13))

@@ -37,7 +37,8 @@ func _hot(v: VBoxContainer):
 	top.add_child(sg)
 	v.add_child(top)
 	var hs = G.MG.hot_seat(-1 if all_lg else c.lg)
-	v.add_child(UI.trow(["Manager", "Pos", "Pressure"], [0, -36, 64], {"head": true, "size": 16, "pad": 1}))
+	var mw = [0, -36, 48 if UI.tight(1400) else 64]
+	v.add_child(UI.trow(["Manager", "Pos", "Heat" if UI.tight(1400) else "Pressure"], mw, {"head": true, "size": 16, "pad": 1}))
 	if hs.is_empty():
 		v.add_child(UI.wrap("Nobody is under real pressure yet. It builds once a few matches are played.", 16, UI.DIM))
 	for it in hs.slice(0, 15):
@@ -47,7 +48,8 @@ func _hot(v: VBoxContainer):
 		# three columns on a 16:9 screen leave no room for the face beside the name
 		if UI.main.size.x >= 1400 / UI.ts():
 			nm.add_child(FED.make(G.MG.face(m), 34))
-		nm.add_child(UI.badge(s.clubs[cid], 22))
+		if not UI.tight():      # large text: the club name below says it; the manager's name needs the room
+			nm.add_child(UI.badge(s.clubs[cid], 22))
 		var tv = UI.vb(-5)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.add_child(UI.lbl_fill(G.MG.nm(m), 16, UI.TEXT, "semi"))
@@ -55,7 +57,7 @@ func _hot(v: VBoxContainer):
 		nm.add_child(tv)
 		var p = float(it[1])
 		var col = UI.RED if p > 0.6 else (UI.AMBER if p > 0.35 else UI.MUTED)
-		v.add_child(UI.trow([nm, G.LG.ordinal(G.LG.position(cid)), UI.bar(p, col, 8)], [0, -36, 64], {"size": 16, "pad": 2, "tap": func(): UI.main.open("clubview", {"cid": cid})}))
+		v.add_child(UI.trow([nm, G.LG.ordinal(G.LG.position(cid)), UI.bar(p, col, 8)], mw, {"size": 16, "pad": 2, "tap": func(): UI.main.open("clubview", {"cid": cid})}))
 
 
 func _rivals(v: VBoxContainer):
@@ -98,7 +100,9 @@ func _moves(v: VBoxContainer):
 	for e in s.mgr_log.slice(0, 16):
 		var r = UI.hb(8)
 		r.add_child(UI.icon("user-minus" if str(e.t).contains("sacked") else "user-plus", 16, UI.RED if str(e.t).contains("sacked") else UI.GREEN))
-		r.add_child(UI.lbl_fill(str(e.t), 16, UI.TEXT))
+		var et = UI.wrap(str(e.t), 16, UI.TEXT)      # a sentence: it wraps rather than shrinks or cuts
+		et.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(et)
 		r.add_child(UI.lbl(G.fmt_date(int(e.d)).substr(4), 14, UI.DIM))
 		v.add_child(r)
 	v.add_child(UI.sp(0, 6))

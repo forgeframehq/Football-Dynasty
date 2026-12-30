@@ -5,6 +5,10 @@ const FILTERS = ["All", "GK", "DEF", "MID", "ATT"]
 const POS_ORDER = ["GK", "CB", "LB", "RB", "CDM", "CM", "CAM", "LM", "RM", "LW", "RW", "ST"]
 
 
+const VIEWS = [["Overview", ["num", "pos", "name", "age", "ovr", "cond", "mor", "form"]],
+	["Contracts", ["pos", "name", "age", "ovr", "wage", "cend", "val"]],
+	["Performance", ["pos", "name", "ovr", "form", "ap", "g", "a", "avg"]],
+	["Development", ["pos", "name", "age", "nat", "ovr", "pot"]]]
 const COLS = [["num", "#", 34], ["pos", "POS", 62], ["name", "PLAYER", 0], ["age", "AGE", 44], ["nat", "NAT", 44], ["ovr", "OVR", 56], ["pot", "POT", 62],
 	["cond", "FIT", 72], ["mor", "MOR", 48], ["form", "FORM", 52], ["ap", "APPS", 48], ["g", "G", 34], ["a", "A", 34], ["avg", "AVG", 54],
 	["wage", "WAGE", 84], ["cend", "UNTIL", 58], ["val", "VALUE", 84]]
@@ -60,15 +64,16 @@ func build():
 	UI.tap(dc, _depth, true)
 	bar.add_child(dc)
 	body.add_child(UI.margin(bar, 20, 0, 20, 8))
-	# table
-	var wide = UI.main.size.x - 92 >= 1300
+	# table: a few columns per view instead of 17 squeezed onto a phone (UI_RULES 12, 13)
+	var view = clampi(int(st.get("sq_view", 0)), 0, VIEWS.size() - 1)
+	var vs = UI.seg(VIEWS.map(func(x): return x[0]), view, func(i):
+		st["sq_view"] = i
+		refresh(), 18, 7, UI.TOUCH - 8)
+	body.add_child(UI.margin(vs, 20, 0, 20, 8))
 	var cols = []
 	for cdef in COLS:
-		if not wide and cdef[0] in ["ap", "cend", "nat", "form"]:
-			continue
-		if UI.tight(1300) and cdef[0] in ["g", "a", "pot"]:
-			continue      # large text on a narrow screen: goals, assists and potential make room (they are on the profile)
-		cols.append(cdef)
+		if cdef[0] in VIEWS[view][1]:
+			cols.append(cdef)
 	var key = st.get("sq_col", "pos")
 	var desc = st.get("sq_desc", true)
 	var head = UI.hb(10)

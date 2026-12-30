@@ -82,7 +82,12 @@ func build():
 		sort = i
 		refresh(), 15))
 	var w = [38, 0, -28, 34, -32, -44, -36, 0]
-	v.add_child(UI.trow(["Pos", "Player", "Age", "Ovr", "Pot", "Cond", "Mor", "Programme"], w, {"head": true}))
+	var heads = ["Pos", "Player", "Age", "Ovr", "Pot", "Cond", "Mor", "Programme"]
+	var keep = [0, 1, 2, 3, 4, 5, 6, 7]
+	if UI.tight():
+		keep = [0, 1, 3, 4, 5, 7]      # large text: age and morale go (both are on the profile)
+	w = keep.map(func(k): return w[k])
+	v.add_child(UI.trow(keep.map(func(k): return heads[k]), w, {"head": true}))
 	for i in list.size():
 		var p = list[i]
 		var pid = p.id
@@ -91,9 +96,15 @@ func build():
 		var pt = ("Learning %s" % rt[0]) if rt != null else (tf if tf != "" else "General")
 		if p.inj > 0:
 			pt = "Injured"
-		v.add_child(UI.trow([UI.pos(p.pos, 15), G.pname(p), G.age(p), UI.ovr(p.ovr, 16), p.pot, "%d%%" % int(p.cond), int(p.mor), pt], w,
+		var all_cells = [UI.pos(p.pos, 15), G.pname(p), G.age(p), UI.ovr(p.ovr, 16), p.pot, "%d%%" % int(p.cond), int(p.mor), pt]
+		var cc = {2: UI.MUTED, 4: UI.GREEN if p.pot >= p.ovr + 4 else UI.MUTED, 5: UI.cond_color(p.cond), 6: UI.cond_color(p.mor + 15), 7: UI.RED if p.inj > 0 else (UI.accent if tf != "" or rt != null else UI.DIM)}
+		var cols = {}
+		for j in keep.size():
+			if cc.has(keep[j]):
+				cols[j] = cc[keep[j]]
+		v.add_child(UI.trow(keep.map(func(k): return all_cells[k]), w,
 			{"size": 18, "hi": pid == sel, "alt": i % 2 == 0, "pad": 3,
-			"cols": {2: UI.MUTED, 4: UI.GREEN if p.pot >= p.ovr + 4 else UI.MUTED, 5: UI.cond_color(p.cond), 6: UI.cond_color(p.mor + 15), 7: UI.RED if p.inj > 0 else (UI.accent if tf != "" or rt != null else UI.DIM)},
+			"cols": cols,
 			"tap": func():
 				sel = pid
 				refresh()}))

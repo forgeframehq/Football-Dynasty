@@ -404,7 +404,7 @@ func tight(px := 1150.0) -> bool:
 
 func fs(size) -> int:
 	# a font size for this phone: nothing under 14 (it has to read at arm's length), then the player's text size
-	return int(round(max(float(size), 14.0) * ts()))
+	return int(round(max(float(size), float(MIN_TEXT)) * ts()))
 
 
 func lbl(text, size := 24, color := TEXT, font := "body") -> Label:
@@ -460,9 +460,17 @@ func is_club(text: String) -> bool:
 	return club_names.has(text)
 
 
+# short forms for words that come up in narrow cells
+const SHORTS = {"Hands-on coach": "Hands-on", "Talent spotter": "Spotter", "Model professional": "Model pro",
+	"United Arab Emirates": "UAE", "Against you": "Against", "Against You": "Against",
+	"Purple, gold": "Purple", "Terraced house": "Terraced", "City apartments": "Apartments"}
+
+
 func short_form(text: String) -> String:
 	# the short form fit() falls back to: a club's short name, else a person's initial and surname
 	# ("|" separates a second, shorter fallback: the club's three-letter code, the surname alone)
+	if SHORTS.has(text):
+		return SHORTS[text]
 	if is_club(text):
 		var code = str(club_names[text])
 		return cshort(text) + ("|" + code if code != "" else "")
@@ -520,8 +528,12 @@ func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
 			full = l.text      # the text was changed since: fit the new one
 			l.set_meta("fit_full", full)
 		var b = int(l.get_meta("fit_base", base))
+		# capitals stand taller than lower case, so a label in capitals may go a little smaller (UI_RULES 5)
+		var mn = MIN_CAPS if full.to_upper() == full and full.to_lower() != full else MIN_TEXT
 		var lst = float(l.get_meta("fit_least", 0.72))
 		var sh = str(l.get_meta("fit_short", ""))
+		if sh == "" and SHORTS.has(full):
+			sh = SHORTS[full]
 		var fn = l.get_theme_font("font")
 		var w = fn.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
 		var want = b
@@ -530,18 +542,18 @@ func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
 		var room = l.size.x - 3.0
 		if w > room:
 			# a little smaller keeps the full text; much smaller reads worse than the short form at full size
-			var near = max(14, int(b * 0.88))
+			var near = max(mn, int(b * 0.88))
 			if sh != "" and fn.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, near).x > room:
 				# the first short form that fits at the smallest size we allow, else the shortest
 				var shorts = sh.split("|", false)
-				var low0 = max(14, int(b * float(l.get_meta("fit_least", 0.72))))
+				var low0 = max(mn, int(b * float(l.get_meta("fit_least", 0.72))))
 				txt = shorts[shorts.size() - 1]
 				for cand in shorts:
 					if fn.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, low0).x <= room:
 						txt = cand
 						break
 				w = fn.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
-			var low = max(14, int(b * lst))
+			var low = max(mn, int(b * lst))
 			want = b if w <= room else max(low, int(b * room / w))
 			# names stay on one line (two-line names break a dense row); sentences of three words or more may wrap
 			if w * want / b > room and l.get_meta("fit_two", true) and "\n" not in txt and txt.split(" ", false).size() >= int(l.get_meta("fit_words", 3)):
@@ -557,13 +569,13 @@ func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
 					if (n > 2 and nwords < 4) or n > cap:
 						break
 					var sn = int(min(float(b), min(b * room / max(longest, 1.0), b * room * (n - 0.4) / max(w_full, 1.0))))
-					if sn >= min(14, b):
+					if sn >= min(mn, b):
 						want = sn
 						lines = n
 						break
 		if lines == 1 and w > room:
 			# sizes do not scale exactly with the font size: step down until it really fits, then try the short form
-			var lo = max(14, int(b * lst))
+			var lo = max(mn, int(b * lst))
 			while want > lo and fn.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, want).x > room:
 				want -= 1
 			if fn.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, want).x > room and sh != "" and txt == full:
@@ -584,7 +596,7 @@ func fit(l: Label, least := 0.72, short := "", two_lines := true) -> Label:
 		if l.get_theme_font_size("font_size") != want:
 			l.add_theme_font_size_override("font_size", want)
 		# word wrapping wastes some of each line: if it still needs a third line, step the size down
-		while lines > 1 and want > min(14, b) and l.get_line_count() > lines:
+		while lines > 1 and want > min(mn, b) and l.get_line_count() > lines:
 			want -= 1
 			l.add_theme_font_size_override("font_size", want)
 		# a wrapping label can report a minimum height of 1 px in a row (it showed blank in the news list): hold the
@@ -699,6 +711,8 @@ func scroll(inner: Control) -> ScrollContainer:
 	return s
 
 
+const MIN_CAPS := 15   # the same for text in capitals: a 15 px capital is as tall as a 17 px lower-case letter plus
+const MIN_TEXT := 17   # smallest text in px on the 1200-wide canvas: about 13 sp on a 20:9 phone (UI_RULES 5)
 const TOUCH := 64     # canvas px for a 48 dp touch target on a 20:9 phone (UI_RULES 4); rows and buttons in the simple game
 var tap_hook = null   # dev/touchtest.gd counts presses through this
 var touch_dragged := false   # set by touch_scroll.gd when the finger started scrolling a list: no row is pressed
@@ -707,6 +721,9 @@ var touch_dragged := false   # set by touch_scroll.gd when the finger started sc
 func tap(c: Control, cb: Callable, stop := false):
 	c.set_meta("tap", true)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP if stop else Control.MOUSE_FILTER_PASS
+	# anything you can tap is at least finger height (UI_RULES 4); controls placed by hand (rail cells) set their own size
+	if c.get_parent() == null or c.get_parent() is Container:
+		c.custom_minimum_size.y = max(c.custom_minimum_size.y, TOUCH - 8)
 	c.set_meta("tp", null)
 	c.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
@@ -788,6 +805,7 @@ func icon(nm: String, size := 28, color := TEXT) -> TextureRect:
 # ---------------------------------------------------------------- composite widgets
 
 func btn(text: String, cb: Callable, kind := "primary", icon_name := "", height := 66) -> PanelContainer:
+	height = max(height, TOUCH - 4)       # compact 40-50 px buttons were under the 48 dp target (UI_RULES 4)
 	var bg = accent
 	var fg = on_color(accent)
 	var border = Color(0, 0, 0, 0)
@@ -1053,10 +1071,11 @@ func seg(options: Array, sel: int, cb: Callable, size := 22, vpad := 9, min_h :=
 		it.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# longer names get more of the bar, so "Talent spotter" is not squeezed as hard as "All"
 		it.size_flags_stretch_ratio = 3.0 + str(options[i]).length()
-		it.custom_minimum_size.y = min_h      # simple screens ask for TOUCH (a 48 dp target, UI_RULES 4)
+		it.custom_minimum_size.y = max(min_h, TOUCH - 8)      # a finger-sized tab everywhere (UI_RULES 4)
 		var l = lbl(str(options[i]).to_upper(), size, on_color(accent) if on else MUTED, "disp")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.set_meta("fit_words", 2)      # "FIRST TEAM" may take two lines rather than shrink
 		fit(l)
 		it.add_child(l)
 		var idx = i
@@ -1065,7 +1084,43 @@ func seg(options: Array, sel: int, cb: Callable, size := 22, vpad := 9, min_h :=
 	p.add_child(h)
 	# a game controller's L1 / R1 step through the first tab bar on screen
 	p.set_meta("seg", [sel, options.size(), cb])
+	if options.size() >= 4:
+		# five or six tabs in a narrow column: rather than cut the words, the tabs go onto two rows
+		p.resized.connect(func(): _seg_rows(p))
 	return p
+
+
+func _seg_rows(p: PanelContainer):
+	if p.has_meta("seg_split") or p.size.x < 8 or p.get_child_count() == 0 or not p.get_child(0) is HBoxContainer:
+		return
+	var h = p.get_child(0) as HBoxContainer
+	var need = 0.0
+	for it in h.get_children():
+		var l = it.get_child(0) as Label
+		var txt = str(l.get_meta("fit_full", l.text))
+		var fsz = max(MIN_CAPS, int(l.get_meta("fit_base", 18) * 0.72))
+		var widest = 0.0
+		var words = txt.split(" ", false)
+		for wd in (words if words.size() == 2 else [txt]):
+			widest = max(widest, l.get_theme_font("font").get_string_size(wd, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x)
+		var sb = it.get_theme_stylebox("panel")
+		need += widest + 6 + (sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT) if sb != null else 16)
+	need += 4 * (h.get_child_count() - 1) + 12
+	if need <= p.size.x:
+		return
+	p.set_meta("seg_split", true)
+	var items = h.get_children()
+	var half = int(ceil(items.size() / 2.0))
+	var v = vb(4)
+	var rows = [hb(4), hb(4)]
+	for i in items.size():
+		h.remove_child(items[i])
+		rows[0 if i < half else 1].add_child(items[i])
+	v.add_child(rows[0])
+	v.add_child(rows[1])
+	p.remove_child(h)
+	h.queue_free()
+	p.add_child(v)
 
 
 func section(text: String, right := "") -> HBoxContainer:
@@ -1101,6 +1156,9 @@ func kv(k: String, v: String, vc := TEXT, size := 23) -> HBoxContainer:
 	kl0.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kl0.set_meta("fit_words", 2)      # "Business / income" on two lines before it is cut
 	h.add_child(fit(kl0, 0.6))
+	if not " " in k:
+		# one word cannot wrap: it keeps its width ("Personality" beside a long value)
+		kl0.custom_minimum_size.x = kl0.get_theme_font("font").get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, kl0.get_theme_font_size("font_size")).x + 8
 	var gap = Control.new()
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(gap)
@@ -1110,7 +1168,7 @@ func kv(k: String, v: String, vc := TEXT, size := 23) -> HBoxContainer:
 		# a long value (a board objective) shares the row and wraps; the name keeps its own width
 		var kl = h.get_child(0)
 		if k.length() <= 18:
-			kl.custom_minimum_size.x = kl.get_theme_font("font").get_string_size(kl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, kl.get_theme_font_size("font_size")).x + 4
+			kl.custom_minimum_size.x = kl.get_theme_font("font").get_string_size(kl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, kl.get_theme_font_size("font_size")).x + 8
 		kl.size_flags_stretch_ratio = max(4, k.length())
 		vl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vl.size_flags_stretch_ratio = v.length()
@@ -1164,10 +1222,21 @@ func player_row(p: Dictionary, cb: Callable, extra := "") -> PanelContainer:
 	return row
 
 
+var _tw = {}      # trow: widths as given -> widths after the heading widened them
+
+
 func trow(cells: Array, widths: Array, opt := {}) -> PanelContainer:
 	# compact table row. cells: strings or Controls; widths: px, 0 = stretch, negative = right-aligned px
 	var head = opt.get("head", false)
 	var hi = opt.get("hi", false)
+	# a heading wider than its column ("Age" over two digits) widens that column, and the rows below use the same
+	# widths: they are found by the widths they were given (the same numbers as the heading's)
+	var wkey = str(widths)
+	if head:
+		widths = widths.duplicate()
+		_tw[wkey] = widths
+	elif _tw.has(wkey):
+		widths = _tw[wkey]
 	var r = panel(Color(accent, 0.16) if hi else Color(1, 1, 1, 0.0 if head else (0.045 if opt.get("alt", false) else 0.02)), 5, 8, opt.get("pad", 4))
 	var h = hb(opt.get("sep", 6))
 	var size = opt.get("size", 19)
@@ -1180,6 +1249,11 @@ func trow(cells: Array, widths: Array, opt := {}) -> PanelContainer:
 		else:
 			var col = opt.get("cols", {}).get(i, MUTED if head else TEXT)
 			var l = lbl(str(c), size - 4 if head else size, col, "semi" if head or (hi and i == opt.get("bold", -1)) else "body")
+			if head and w != 0:
+				var need = l.get_theme_font("font").get_string_size(str(c), HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x + 4
+				if need > abs(w):
+					w = int(ceil(need)) * (1 if w > 0 else -1)
+					widths[i] = w
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			if w < 0:
 				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

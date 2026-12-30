@@ -417,7 +417,12 @@ func _club(v: Control, p: Dictionary):
 		maxv = max(maxv, p.rc * 1.05)
 	var step = max(1000.0, float(G.nice(val / 50.0)))
 	var top = UI.hb(8)
-	top.add_child(UI.fill(UI.caps("Across the table from %s" % c.short, 15, UI.accent)))
+	var head = UI.fill(UI.caps("Across the table from %s" % c.short, 15, UI.accent), c.short)
+	if UI.tight():
+		v.add_child(head)      # large text: the heading takes its own line above the buttons
+		top.add_child(UI.sp())
+	else:
+		top.add_child(head)
 	var dg = UI.chip("DELEGATE TO ASSISTANT", Color(1, 1, 1, 0.07), UI.MUTED, 13)
 	UI.tap(dg, func(): _delegate(p), true)
 	top.add_child(dg)
@@ -624,7 +629,10 @@ func _done(v: Control, p: Dictionary):
 	tw.tween_property(paper, "rotation", 0.0, 0.35)
 	tw.tween_property(paper, "modulate:a", 1.0, 0.2)
 	v.add_child(paper)
-	var g = UI.hb(8)
+	var g = GridContainer.new()
+	g.columns = 2 if UI.tight() else 4      # large text: two tiles a row so "First team" fits
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
 	g.add_child(UI.stat_tile("Wage", "%s/wk" % G.money(tm.wage)))
 	g.add_child(UI.stat_tile("Until", "June %d" % p.cend))
 	g.add_child(UI.stat_tile("Role", SHORT_ROLE[tm.role], UI.accent))

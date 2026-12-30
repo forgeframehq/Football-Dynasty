@@ -218,8 +218,10 @@ func _build_pre():
 	var vd = UI.panel(Color(rep.col, 0.14), 10, 10, 5, Color(rep.col, 0.4))
 	var vdh = UI.hb(8)
 	vdh.add_child(UI.caps("Match-up", 14, UI.MUTED))
-	vdh.add_child(UI.lbl_fill(rep.verdict, 19, rep.col, "bold"))
-	vdh.add_child(UI.caps("they play %s" % rep.style, 14, UI.AMBER if rep.changed else UI.MUTED))
+	vdh.add_child(UI.lbl(rep.verdict, 19, rep.col, "bold"))      # the verdict shows in full; the style gives way
+	var sty = UI.fill(UI.caps("they play %s" % rep.style, 14, UI.AMBER if rep.changed else UI.MUTED), rep.style.to_upper())
+	sty.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	vdh.add_child(sty)
 	vd.add_child(vdh)
 	cv.add_child(vd)
 	cc.add_child(cv)
@@ -234,7 +236,7 @@ func _build_pre():
 		p.clip_contents = true
 		var v = UI.vb(4)
 		v.add_child(UI.caps(title, 15, col))
-		p.add_child(v)
+		p.add_child(UI.scroll(v))      # a long report scrolls inside its card instead of pushing the line-ups off
 		rb.add_child(p)
 		return v
 	var av = mk.call("Your advantage", UI.GREEN)
@@ -352,6 +354,7 @@ func _build_pre():
 			cvv.add_child(t1)
 			var nl = UI.lbl(str(s.players[pid].ln if s.players[pid].get("cn", "") == "" else s.players[pid].cn) if pid >= 0 else "—", 15, UI.TEXT, "semi")
 			UI.fit(nl, 0.72, UI.short_form(nl.text))
+			chp.size_flags_stretch_ratio = 2.0 + nl.text.length()      # a long surname gets a wider chip
 			cvv.add_child(nl)
 			chp.add_child(cvv)
 			row.add_child(chp)
