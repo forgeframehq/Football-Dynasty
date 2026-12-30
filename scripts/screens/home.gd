@@ -361,7 +361,7 @@ func _news() -> Control:
 		d.custom_minimum_size = Vector2(56, 0)
 		r.add_child(d)
 		var t = UI.wrap(item.text, 17, UI.MUTED)
-		t.max_lines_visible = 3
+		t.max_lines_visible = 4      # a long transfer headline in a narrow card (fold, tablet) needs a fourth line at 17 px
 		UI.fit(t, 0.82, "", true)
 		r.add_child(t)
 		v.add_child(r)
