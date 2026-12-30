@@ -197,7 +197,12 @@ func build():
 		kv.add_child(UI.kv("Reputation", "%d / 100" % int(s.user.rep)))
 	cv.add_child(UI.margin(kv, 16, 14, 16, 14))
 	cp.add_child(cv)
-	h.add_child(cp)
+	# on a narrow screen (small 16:9 with large text) the message keeps the room: the subject card is a third column
+	# that pushed the page off; the message itself names the player and has its View button (UI_RULES 2: reflow)
+	if UI.tight(1050):
+		cp.queue_free()
+	else:
+		h.add_child(cp)
 
 
 func _subject(m: Dictionary):

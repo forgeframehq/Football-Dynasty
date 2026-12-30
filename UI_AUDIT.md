@@ -26,7 +26,7 @@ shapes, `--touchtest`, `--padtest`) on a desktop Linux build. **Nothing has been
 | Market | `s_market.gd` | lists did not scroll by finger (F1); search with no result had no way back | F1; "Clear the search" button; TOUCH heights | Done |
 | League | `s_league.gd` | 15 px competition text | 17 px; tabs at TOUCH | Done |
 | Player card / page | `simple.gd`, `s_player.gd` | 56 px buttons | TOUCH | Done |
-| News (inbox) | `inbox.gd` | did not scroll by finger (F1); blank titles (F4); Newer/Older pushed the page 3 px off | F1, F4, slimmer buttons | Done |
+| News (inbox) | `inbox.gd` | did not scroll by finger (F1); blank titles (F4); three fixed-width columns pushed the page off on small 16:9 with large text (depends on the message) | F1, F4, slimmer buttons; the subject card column folds away below 1050 text-px (the message has the player and a View button) | Done |
 | Settings | `settings.gd` | did not scroll by finger (F1) | F1 | Done |
 | Match day / live match / intro / title | `match.gd`, `intro.gd`, `menu.gd` | shared fixes apply; not yet reviewed screen by screen against lessons 4-6 | | Open (P2) |
 
