@@ -54,7 +54,7 @@ func _card(role: String) -> Control:
 	else:
 		var nh = UI.hb(6)
 		nh.add_child(UI.flag(p.nat, 20))
-		nh.add_child(UI.lbl_fill(G.SF.nm(p), 18, UI.TEXT, "semi"))
+		nh.add_child(_name(p, 18, UI.TEXT, "semi"))
 		if p.ex != null:
 			nh.add_child(UI.chip("EX-PRO", Color(UI.GOLD, 0.16), UI.GOLD, 12))
 		pv.add_child(nh)
@@ -102,7 +102,7 @@ func _market(v: VBoxContainer):
 		var p = it[0]
 		var nm = UI.hb(5)
 		nm.add_child(UI.flag(p.nat, 18))
-		nm.add_child(UI.lbl_fill(G.SF.nm(p), 16, UI.TEXT))
+		nm.add_child(_name(p, 16, UI.TEXT))
 		if p.ex != null:
 			nm.add_child(UI.chip("YOURS" if p.ex.get("own", false) else "EX-PRO", Color(UI.GOLD, 0.16), UI.GOLD, 12))
 		var pp = p
@@ -131,7 +131,7 @@ static func detail(p: Dictionary, role: String, after: Callable):
 		hd.add_child(UI.flag(p.nat, 30))
 		var tv = UI.vb(-4)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tv.add_child(UI.lbl_fill(G.SF.nm(p), 26, UI.TEXT, "bold"))
+		tv.add_child(_name(p, 26, UI.TEXT, "bold"))
 		var sub = "%d · %s" % [G.SF.age(p), p.nat]
 		if p.ex != null:
 			sub += " · former %s (peak %d)%s" % [p.ex.pos, int(p.ex.ovr), (", " + str(p.ex.club)) if str(p.ex.club) != "" else ""]
@@ -215,3 +215,10 @@ static func detail(p: Dictionary, role: String, after: Callable):
 				UI.close_sheet()
 				detail(p, other, after), "ghost", "", 42))
 	UI.sheet(G.SF.ROLE[role][0] if not mine else "Your staff", build)
+
+
+static func _name(p, size: int, col := UI.TEXT, font := "body") -> Label:
+	# a long surname gives way to its first part ("Devenish-Meares" -> "Devenish") before it is cut
+	var full = G.SF.nm(p)
+	var last = full.split(" ")[-1]
+	return UI.fit(UI.lbl_fill(full, size, col, font), 0.8, last + "|" + last.split("-")[0], false)
