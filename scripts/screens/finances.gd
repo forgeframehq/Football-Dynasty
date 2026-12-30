@@ -94,8 +94,11 @@ func build():
 	var drop = UI.tight(1400)      # 16:9 or large text: age and contract end go, the surname needs the room
 	if drop:
 		# age and contract end go (both are on the player's page); the name needs the room
-		w2 = [38, 0, 32, -62]
+		w2 = [34, 0, 30, -58]
 		heads = ["Pos", "Player", "Ovr", "A week"]
+		if UI.tight():      # large text: the rating goes too, so a long surname shows in full
+			w2 = [34, 0, -58]
+			heads = ["Pos", "Player", "A week"]
 	v.add_child(UI.trow(heads, w2, {"head": true, "sep": 4}))
 	for i in list.size():
 		var p = list[i]
@@ -104,5 +107,7 @@ func build():
 		var cells = [UI.pos(p.pos, 15), G.pname(p), G.age(p), UI.ovr(p.ovr, 16), G.money(p.wage), p.cend]
 		if drop:
 			cells = [cells[0], cells[1], cells[3], cells[4]]
+			if w2.size() == 3:
+				cells.remove_at(2)
 		v.add_child(UI.trow(cells, w2,
 			{"size": 18, "alt": i % 2 == 0, "pad": 3, "sep": 4, "cols": {2: UI.MUTED, 5: UI.AMBER if ending else UI.MUTED} if not drop else {}, "tap": func(): UI.main.open("player", {"pid": pid})}))

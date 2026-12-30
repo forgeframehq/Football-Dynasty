@@ -102,7 +102,7 @@ func _market(v: VBoxContainer):
 	for it in list.slice(0, 40):
 		var p = it[0]
 		var nm = UI.hb(5)
-		if G.SF.nm(p).split(" ")[-1].length() <= 11:      # a very long surname needs the flag's room
+		if G.SF.nm(p).split(" ")[-1].length() <= (9 if UI.tight() else 11):      # a long surname needs the flag's room
 			nm.add_child(UI.flag(p.nat, 18))
 		nm.add_child(_name(p, 16, UI.TEXT))
 		if p.ex != null:
