@@ -51,6 +51,11 @@ Finances, Table, Stats, Transfers, Scouting, Board, Settings, Search, Player). T
 | M12 | New career (full) | six coaching styles and five badges squeezed to "TACTICI..." | tab bars go onto two rows | 6 | Done | fit walk |
 | M13 | Rail | seven destinations + pop-up menus | kept (Full manager only; simple mode has five) | 10 | Kept | |
 
+## Six polish steps (added 30 Dec 2026, not yet audited)
+
+The six steps at the end of `UI_RULES.md` were added after 1.8.0. No screen has been checked against them yet. One
+known item: three social posts in `scripts/social.gd` still carry an emoji in their text (step 2).
+
 ## Not testable here
 
 - Real Android touch (momentum feel, deadzone), keyboard behaviour (lesson 17), contrast on a real screen,

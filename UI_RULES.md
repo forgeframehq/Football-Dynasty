@@ -198,3 +198,45 @@ keep established functionality, test normal and extreme cases, take screenshots,
 regressions, report what was and was not tested. Never claim a fix because it compiles; never claim touch works from
 mouse tests alone; never solve a layout problem by making everything smaller; never remove content or features to
 hide an overflow.
+
+## Six polish steps (Sudhi, 30 Dec 2026)
+
+Sudhi added these from a UI design reel. They sit alongside the 25 lessons. Where they meet an earlier decision,
+the earlier decision wins: touch targets stay 48 dp (`UI.TOUCH`), not 44 px, and the dark purple look stays.
+
+### Step 1: Visual hierarchy
+Rank every element on a screen by how much it helps the player's main task there. The most important content gets
+the most room and contrast. Secondary content moves further down or behind a tap (lesson 13). Each screen has one
+clear title and one primary action (the gold or purple button). Remove anything that does not help the task.
+
+### Step 2: Icons, not emojis
+No emojis in the interface. Use one outline icon family (`UI.icon`, `assets/icons`) on a 24 px grid, 1.5 px
+stroke, rounded caps, lined up with the text beside it. Icons take the colour of their text. Every icon you can
+tap has a 48 dp target (lesson 4). (Emojis inside in-game social posts are content, not interface, and are
+removed before display where they would break a line.)
+
+### Step 3: Colour usage
+Colours come from the theme tokens in `scripts/ui.gd` (background, card, text, muted, dim, line, accent), never
+typed in by hand. Follow 60-30-10: about 60% background and neutrals, 30% cards and secondary surfaces, 10% the
+accent. The accent is kept for the primary action, the selected state and key numbers. Tone down anything that
+competes with the content. No decorative gradients.
+
+### Step 4: 8-point spacing
+Spacing uses the tokens 8, 16, 24, 32 and 48 canvas px (4 only inside a tight group such as an icon and its label).
+One screen margin everywhere (`main.pad`). Tighter spacing inside a group, wider between groups. Fix off-grid
+values when you touch a screen.
+
+### Step 5: Type scale
+Four text styles: Title, Headline, Body, Caption. One typeface family, two weights for most text (regular and
+semibold; the display face stays for titles and numbers). Line height 1.2-1.5. Each step clearly different in
+size. Build hierarchy with size and colour before weight. Map every label to a style; nothing goes under
+`UI.MIN_TEXT` (lesson 5).
+
+### Step 6: Floating layer ("Liquid Glass")
+Only the floating layer (rail, top bar, search, filters, sheets, pop-up controls) may look like glass: a lightly
+see-through panel, a thin bright edge and corner radii that follow the panel inside them. No drop shadows. The
+primary action stays solid. Text contrast stays at WCAG AA (4.5:1) or better. On phones, a live blur is expensive
+in Godot: use it only if it holds frame rate on a low-end phone (lesson 20); a translucent panel is the fallback.
+
+When you change a screen, check it against these six steps as well as the 25 lessons, and note in `UI_AUDIT.md`
+anything still open.
